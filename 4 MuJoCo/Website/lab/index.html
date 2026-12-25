@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iiwa Torque Control Lab</title>
+<meta name="claude:search" content="A dark control-room dashboard that replays a simulated KUKA LBR iiwa 14 welding robot drawing a star in 3D, under any of nine motion-control laws. The viewer picks a law, plays, pauses and scrubs the run, and watches the tool path, the tracking error, the control loop and the torque of every joint update live. Looks like a robot test-cell monitor or a MuJoCo lab console.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a robot test-cell monitor, calm and exact, numbers first
+   IDEA: the operator console beside a welding cell: one live 3D view, scopes around it
+   PICTURE: the CAD iiwa in 3D drawing the star, orange torch trail over the grey target
+   COLOUR and TYPE: night steel #101317 panels, white ink, torch orange #ff6a1f, target grey; Inter Tight + Inter
+   LAYOUT: header strip, 2x2 console (3D | path, loop | joints), ranking band of all nine laws */
+:root{color-scheme:dark;--bg:#0b0d10;--pan:#12161b;--pan2:#171c22;--line:#252c35;--ink:#eef1f4;--mute:#8d97a3;--or:#ff6a1f;--tg:#9aa3ad;--ok:#3fd18a;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,select{font:inherit;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button.on{background:var(--or);border-color:var(--or);color:#140800;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:#0e1115;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.brand b{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:18px}.brand span{color:var(--mute);font-size:13px}
+.live{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.paused .dot{background:var(--warn);box-shadow:none}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+</style>
+<header class="top" id="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#ff6a1f"/><path d="M7 21l5-14 4 9 3-5 2 10" fill="none" stroke="#140800" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    <div><b>KUKA LBR iiwa 14 · torque control lab</b><br><span>AASTU Introduction to Robotics · Section B</span></div></div>
+  <div class="live"><span class="dot"></span><span id="clock">LIVE · 0.00 s</span></div>
+  <label class="live" for="law">Law</label><select id="law"></select>
+  <button id="play">Pause</button><button id="restart">Restart</button>
+  <div class="seg" id="speed"><button data-s="0.25">0.25×</button><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button></div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px;padding:12px max(2vw,12px)}
+.p{background:var(--pan);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:15px;margin-inline-end:auto}.ph small{color:var(--mute);font-size:13px}
+.ph button{min-height:30px;padding:0 10px;font-size:13px}
+#sim{position:relative;height:min(58vh,520px);min-height:340px;background:radial-gradient(ellipse at 50% 30%,#1c232b,#0d1013)}
+#sim canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.hud{position:absolute;left:12px;top:10px;display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;font-size:12px;color:var(--mute);pointer-events:none;text-shadow:0 1px 2px #000}
+.hud b{display:block;font-size:20px;color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif}
+.hud .e b{color:var(--or)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.tl{display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.tl input{flex:1;accent-color:var(--or);height:28px}
+.key{display:flex;gap:14px;font-size:12px}.key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:5px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+  <section class="p" aria-label="3D MuJoCo simulation">
+    <div class="ph"><h2>3D MuJoCo simulation</h2><small id="phys">CAD plant · 500 Hz · RK4 0.2 ms</small>
+      <div class="seg" id="views"><button data-v="q" class="on">3/4</button><button data-v="f">Front</button><button data-v="s">Side</button><button data-v="t">Top</button></div></div>
+    <div id="sim"><div class="load" id="load">Loading the CAD meshes…</div>
+      <div class="hud"><div class="e">tool error<b id="hErr">–</b></div><div>phase<b id="hPh">–</b></div><div>peak |τ| now<b id="hTau">–</b></div></div></div>
+    <div class="tl"><span id="tNow">0.0 s</span><input type="range" id="scrub" min="0" max="700" value="0" aria-label="time"><span>14.0 s</span>
+      <span class="key"><span><i style="background:var(--tg)"></i>target</span><span><i style="background:var(--or)"></i>torch</span></span></div>
+  </section>
+
+<style>
+.fig{position:relative;min-height:300px;flex:1}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.stats div{padding:10px 14px;font-size:12px;color:var(--mute)}.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:22px;color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif;white-space:nowrap}
+</style>
+  <section class="p" aria-label="Tool path">
+    <div class="ph"><h2>Tool path · front view</h2><small>y–z plane, inset magnifies the error</small></div>
+    <div class="fig"><canvas id="path"></canvas></div>
+    <div class="stats"><div>error now<b id="sNow">–</b></div><div>mean, 2nd lap<b id="sMean">–</b></div><div>max, 2nd lap<b id="sMax">–</b></div></div>
+  </section>
+
+<style>
+.loop{padding:6px 10px 0}.loop svg{width:100%;height:auto;display:block}
+.flow{stroke-dasharray:6 6;animation:fl 1s linear infinite}@keyframes fl{to{stroke-dashoffset:-24}}
+.paused .flow{animation-play-state:paused}
+.eq{margin:4px 14px 8px;padding:10px 12px;background:#0d1014;border:1px solid var(--line);border-radius:8px;font-size:14px;overflow-x:auto;white-space:nowrap}
+.eq small{display:block;color:var(--mute);font-size:12px;white-space:normal}
+#chartW{position:relative;height:170px;border-top:1px solid var(--line)}#chartW canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+  <section class="p" aria-label="Control loop">
+    <div class="ph"><h2>Control loop</h2><small id="loopNote">ROS 2 topics, lock-step 2 ms</small></div>
+    <div class="loop"><svg viewBox="0 0 680 165" role="img" aria-label="Loop: reference to controller to plant, state fed back">
+      <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8d97a3"/></marker></defs>
+      <g fill="#171c22" stroke="#313a45"><rect x="8" y="44" width="124" height="56" rx="8"/><rect x="196" y="34" width="164" height="76" rx="8" stroke="#ff6a1f"/><rect x="448" y="44" width="140" height="56" rx="8"/><rect x="196" y="126" width="164" height="32" rx="6"/></g>
+      <g font-size="12" fill="#eef1f4" text-anchor="middle" font-family="Inter,system-ui,sans-serif"><text x="70" y="67">Reference</text><text x="70" y="85" fill="#8d97a3">x_d, ẋ_d, ẍ_d / q_d</text>
+        <text x="278" y="58">Controller</text><text x="278" y="78" fill="#ff6a1f" id="dLaw" font-weight="600">op_id</text><text x="278" y="97" fill="#8d97a3" id="dHz">500 Hz</text>
+        <text x="518" y="67">Plant · MuJoCo</text><text x="518" y="85" fill="#8d97a3">CAD, 18.3 kg moving</text>
+        <text x="278" y="146" fill="#8d97a3" font-size="11">model from URDF: M, C, g, J</text>
+        <text x="164" y="64" fill="#8d97a3">e</text><text x="404" y="62" fill="#8d97a3">τ</text>
+        <text x="404" y="92" fill="#eef1f4" id="dTau" font-size="11">0 N·m</text><text x="640" y="90" fill="#8d97a3">q, q̇</text></g>
+      <g fill="none" stroke="#8d97a3" stroke-width="1.6" marker-end="url(#ar)"><path class="flow" d="M132 72H194"/><path class="flow" d="M360 72H446"/><path class="flow" d="M588 72H640V18H278V32"/><path d="M278 126V112"/></g>
+    </svg></div>
+    <div class="eq" id="eq"></div>
+    <div id="chartW"><canvas id="chart"></canvas></div>
+  </section>
+
+<style>
+.joints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;flex:1;align-content:start}
+.jc{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.jc header{display:flex;justify-content:space-between;font-size:13px}.jc header b{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+.jc .row{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}.jc .row span:last-child{color:var(--ink);white-space:nowrap}
+.bar{position:relative;height:6px;background:#0c0f12;border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:var(--or)}.bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#4a5562}
+.jc.sum{grid-column:1/-1;display:flex;gap:16px;justify-content:space-between;font-size:12px;color:var(--mute)}.jc.sum b{color:var(--ink);font-size:16px;display:block}
+</style>
+  <section class="p" aria-label="Seven joints">
+    <div class="ph"><h2>7 joints · angle and torque</h2><small>D-H angles, torque vs actuator limit</small></div>
+    <div class="joints" id="joints"></div>
+  </section>
+</main>
+
+<style>
+.band{padding:4px max(2vw,12px) 28px}
+.rank{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rank h2{font-size:15px;margin-bottom:4px}.rank p{margin:0 0 10px;color:var(--mute);font-size:13px;max-width:none}
+.rr{display:grid;grid-template-columns:88px minmax(0,1fr) 150px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:4px 6px;min-height:34px}
+.rr:hover{background:var(--pan2)}.rr.sel{background:#2a1a10;outline:1px solid var(--or)}
+.rr code{font:600 13px Inter}.rr .tr{height:10px;background:#0c0f12;border-radius:5px;position:relative}.rr .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.rr span{font-size:13px;text-align:right;white-space:nowrap}.rr small{color:var(--mute)}
+.fam{display:flex;gap:16px;font-size:12px;color:var(--mute);margin:8px 0 0;flex-wrap:wrap}.fam i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.foot{color:var(--mute);font-size:12px;margin-top:12px}
+@media(max-width:600px){.top{position:static}.rr{grid-template-columns:72px minmax(0,1fr) 92px}.rr small{display:none}.joints{grid-template-columns:minmax(0,1fr)}.hud{grid-template-columns:repeat(2,auto)}}
+</style>
+<section class="band"><div class="rank">
+  <h2>All nine laws of the course slides on the same star</h2>
+  <p>Mean tool error on the second lap (log scale), measured over ROS 2 and in MuJoCo, identical to 0.03 mm. Click a law to replay it.</p>
+  <div id="rank"></div>
+  <div class="fam"><span><i style="background:#8d97a3"></i>decentralised</span><span><i style="background:#4aa3ff"></i>joint space</span><span><i style="background:#ff6a1f"></i>operational space</span></div>
+  <div class="foot">Recorded simulation: MuJoCo plant built from the SolidWorks CAD (RK4, 0.2 ms), controller with the URDF model only (0.5–1 % model error), 500 Hz lock-step, star of 80 mm radius, 2 s strokes. Report Section 9.11, Table 9.8.</div>
+</div></section>
+
+<script src="three.min.js"></script>
+<script>
+{
+const LAWS=['ijc','rmrc','pd','pd_g','id_pd','id_pid','op_pd_g','op_pd_gx','op_id'];
+const FAM={ijc:0,rmrc:0,pd:1,pd_g:1,id_pd:1,id_pid:1,op_pd_g:2,op_pd_gx:2,op_id:2},FC=['#8d97a3','#4aa3ff','#ff6a1f'];
+const EQ={ijc:['u_i = K_p,i e_i + K_d,i ė_i + K_i,i ∫e_i','Slide 6 · decentralised: each joint its own PID on the IK reference, coupling treated as a disturbance'],
+ rmrc:['Δq = J#(x_d − x),  u_i = PID(Δq_i)','Slide 7 · resolved motion rate: the Cartesian error mapped to joint increments, then per-joint PID'],
+ pd:['u = K_p e + K_d ė','Slides 12–16 · no gravity term: the arm settles at q − q_d = −K_p⁻¹ g(q), the tool hangs 177 mm off'],
+ pd_g:['u = g(q) + K_p e + K_d ė','Slides 17–18 · PD with gravity compensation'],
+ id_pd:['u = M(q)(q̈_d + K_d ė + K_p e) + C q̇ + g','Slides 19–21 · inverse dynamics: error obeys ë + K_d ė + K_p e = 0'],
+ id_pid:['u = M(q)(q̈_d + K_d ė + K_p e + K_i ∫e) + C q̇ + g','Slides 19–21 · inverse dynamics with integral: removes the 1 % model error'],
+ op_pd_g:['u = g(q) + Jᵀ K_p (x_d − x) − K_d q̇','Slide 27 · operational-space PD + gravity, joint damping (opposes the wanted motion too)'],
+ op_pd_gx:['u = g(q) + Jᵀ (K_p (x_d − x) − K_d ẋ)','Slide 28 · operational-space PD + gravity, task-space damping'],
+ op_id:['u = M J#(ẍ_d − J̇q̇ + K_d ė + K_p e) + C q̇ + g','Slides 29–30 · operational-space inverse dynamics, elbow held in the null space']};
+const S=[1,1,-1,-1,-1,-1,-1];
+const COL={link1:0xdcdee2,link2:0x3d434b,link3:0xdcdee2,link4:0x3d434b,link5:0xdcdee2,link6:0x3d434b,link7:0xdcdee2,Welder:0xd07a2a};
+const MESH={link1:'link_1',link2:'link_2',link3:'link_3',link4:'link_4',link5:'link_5',link6:'link_6',link7:'link_7',Welder:'Welder'};
+const $=id=>document.getElementById(id);
+let D=null,law='op_id',t=0,playing=true,speed=1,last=0,T=14,N=700;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- loading with progress ---------- */
+let got=0;const setLoad=s=>{const l=$('load');if(l)l.textContent=s};
+async function fetchBuf(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);const rd=r.body.getReader();const parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got+=value.length;setLoad('Loading the CAD meshes and the recorded runs… '+(got/1048576).toFixed(1)+' MB')}
+  const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}return b.buffer}
+function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+function mkGeo(m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64(m.p,Float32Array),3));
+  g.setIndex(new THREE.BufferAttribute(b64(m.i,m.u32?Uint32Array:Uint16Array),1));g.computeVertexNormals();return g}
+
+/* ---------- three.js scene, z up like MuJoCo ---------- */
+const sim=$('sim'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));sim.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,0.02,20);cam.up.set(0,0,1);
+scene.add(new THREE.HemisphereLight(0xdfe8f2,0x1a1f26,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(2,-1.5,3);scene.add(sun);
+const rim=new THREE.DirectionalLight(0xffa060,0.35);rim.position.set(-2,2,1);scene.add(rim);
+const grid=new THREE.GridHelper(2.4,24,0x3a434d,0x232a32);grid.rotation.x=Math.PI/2;scene.add(grid);
+const target=new THREE.Vector3(0.45,0.2,0.55);let az=0.8,el=0.3,dist=1.6;
+const VIEWS={q:[0.8,0.3,1.6],f:[0,0.06,1.35],s:[1.35,0.2,1.6],t:[0.2,1.45,1.9]};
+function place(){cam.position.set(target.x+dist*Math.cos(el)*Math.cos(az),target.y+dist*Math.cos(el)*Math.sin(az),target.z+dist*Math.sin(el));cam.lookAt(target)}
+function resize(){const w=sim.clientWidth,h=sim.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const roSim=new ResizeObserver(resize);roSim.observe(sim);
+let drag=null;R.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,az,el];R.domElement.setPointerCapture(e.pointerId)});
+R.domElement.addEventListener('pointermove',e=>{if(!drag)return;az=drag[2]-(e.clientX-drag[0])*0.008;el=Math.max(-0.2,Math.min(1.5,drag[3]+(e.clientY-drag[1])*0.006));place();setView(null)});
+R.domElement.addEventListener('pointerup',()=>drag=null);
+R.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(0.6,Math.min(5,dist*Math.exp(e.deltaY*0.001)));place()},{passive:false});
+function setView(v){for(const b of $('views').children)b.classList.toggle('on',b.dataset.v===v);if(v){[az,el,dist]=VIEWS[v];place()}}
+$('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v)setView(v)});
+
+/* ---------- robot from the MuJoCo body chain ---------- */
+let bodies=[],trail,trailGeo,desired,tip;
+function quatM(q){return new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(q[1],q[2],q[3],q[0]))}
+function fk(qc){let k=0;for(const b of bodies){const c=b.c;const M=(b.parent?b.parent.matrix.clone():new THREE.Matrix4()).multiply(b.local);
+  if(c.jpos){const a=new THREE.Vector3(...c.jaxis).normalize(),p=new THREE.Vector3(...c.jpos);
+    const Rm=new THREE.Matrix4().makeRotationAxis(a,qc[k++]);const pre=new THREE.Matrix4().makeTranslation(p.x,p.y,p.z),post=new THREE.Matrix4().makeTranslation(-p.x,-p.y,-p.z);
+    M.multiply(pre).multiply(Rm).multiply(post)}
+  b.matrix.copy(M);b.obj.matrix.copy(M);b.obj.matrixWorldNeedsUpdate=true}}
+
+/* ---------- UI pieces ---------- */
+const sel=$('law');sel.innerHTML=LAWS.map(l=>`<option value="${l}">${l}</option>`).join('');
+function buildRank(){const mx=Math.log10(300),mn=Math.log10(0.02);
+  $('rank').innerHTML=[...LAWS].sort((a,b)=>D.laws[a].mean-D.laws[b].mean).map(l=>{const L=D.laws[l];const w=Math.max(2,100*(Math.log10(L.mean)-mn)/(mx-mn));
+    return `<button class="rr" data-l="${l}"><code>${l}</code><div class="tr"><i style="width:${w}%;background:${FC[FAM[l]]}"></i></div><span>${L.mean.toFixed(2)} mm <small>· max ${L.max.toFixed(2)}</small></span></button>`}).join('');}
+$('rank').addEventListener('click',e=>{const b=e.target.closest('.rr');if(b)setLaw(b.dataset.l)});
+const JN=['A1','A2','A3','A4','A5','A6','A7'];
+$('joints').innerHTML=JN.map((j,i)=>`<div class="jc"><header><b>${j}</b><span id="jt${i}">0.0 N·m</span></header><div class="bar"><i id="jb${i}"></i></div><div class="row"><span>angle</span><span id="ja${i}">0.0°</span></div><div class="row"><span>speed</span><span id="jw${i}">0.00 rad/s</span></div></div>`).join('')+
+ `<div class="jc sum"><div>Σ|τ| now<b id="jsum">–</b></div><div>peak, 2nd lap<b id="jpk">–</b></div><div>limits<b>320 / 176 / 110 / 40</b></div></div>`;
+function setLaw(l){law=l;sel.value=l;t=0;$('dLaw').textContent=l;$('eq').innerHTML=esc(EQ[l][0])+'<small>'+esc(EQ[l][1])+'</small>';
+  for(const b of $('rank').children)b.classList.toggle('sel',b.dataset.l===l);
+  const L=D.laws[l];$('sMean').textContent=L.mean.toFixed(2)+' mm';$('sMax').textContent=L.max.toFixed(2)+' mm';
+  $('jpk').textContent=Math.max(...L.peak_tau).toFixed(0)+' N·m';
+  const arr=trailGeo.attributes.position.array;L.p.forEach((p,i)=>{arr[3*i]=p[0]/1e3;arr[3*i+1]=p[1]/1e3;arr[3*i+2]=p[2]/1e3});trailGeo.attributes.position.needsUpdate=true;drawChart()}
+sel.addEventListener('change',()=>setLaw(sel.value));
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';document.body.classList.toggle('paused',!playing)});
+$('restart').addEventListener('click',()=>{t=0});
+$('speed').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;speed=+s;for(const b of $('speed').children)b.classList.toggle('on',b===e.target)});
+$('scrub').addEventListener('input',e=>{t=+e.target.value*D.dt});
+
+/* ---------- 2D path view (front: screen right = -y, up = z) ---------- */
+const pc=$('path'),chart=$('chart');
+function ctx2(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height]}
+function drawPath(f){const [x,W,H]=ctx2(pc);x.clearRect(0,0,W,H);const des=D.desired,L=D.laws[law];
+  let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const p of des){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
+  if(law==='pd'){for(const p of L.p){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}}
+  const pad=24,s=Math.min((W-2*pad)/(y1-y0),(H-2*pad)/(z1-z0)),cy=(y0+y1)/2,cz=(z0+z1)/2;
+  const X=p=>W/2-(p[1]-cy)*s,Y=p=>H/2-(p[2]-cz)*s;
+  x.strokeStyle='#5b6672';x.lineWidth=2;x.beginPath();des.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.stroke();
+  const n0=Math.round(D.approach_t/D.dt);x.strokeStyle='#ff6a1f';x.lineWidth=2;x.beginPath();let st=false;
+  for(let i=n0;i<=f;i++){const p=L.p[i];st?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p));st=true}x.stroke();
+  const pn=L.p[f];x.fillStyle='#fff';x.beginPath();x.arc(X(pn),Y(pn),4,0,7);x.fill();
+  /* inset: magnified error around the torch */
+  const iw=Math.min(150,W*0.36),ix=W-iw-10,iy=10,e=L.err[f],win=Math.max(0.6,e*3);
+  x.fillStyle='#0c0f12';x.strokeStyle='#ff6a1f';x.lineWidth=1;x.fillRect(ix,iy,iw,iw);x.strokeRect(ix,iy,iw,iw);
+  const k=iw/(2*win),dr=D.desired_all[Math.min(f,D.desired_all.length-1)],IX=p=>ix+iw/2-(p[1]-pn[1])*k,IY=p=>iy+iw/2-(p[2]-pn[2])*k;
+  x.save();x.beginPath();x.rect(ix,iy,iw,iw);x.clip();
+  x.strokeStyle='#5b6672';x.lineWidth=2;x.beginPath();let a=Math.max(0,f-40);for(let i=a;i<=Math.min(f+40,D.desired_all.length-1);i++){const p=D.desired_all[i];i>a?x.lineTo(IX(p),IY(p)):x.moveTo(IX(p),IY(p))}x.stroke();
+  x.strokeStyle='#ff6a1f';x.beginPath();for(let i=a;i<=f;i++){const p=L.p[i];i>a?x.lineTo(IX(p),IY(p)):x.moveTo(IX(p),IY(p))}x.stroke();
+  x.strokeStyle='#fff';x.setLineDash([3,3]);x.beginPath();x.moveTo(IX(pn),IY(pn));x.lineTo(IX(dr),IY(dr));x.stroke();x.setLineDash([]);
+  x.fillStyle='#fff';x.beginPath();x.arc(IX(pn),IY(pn),3,0,7);x.fill();x.fillStyle='#9aa3ad';x.beginPath();x.arc(IX(dr),IY(dr),3,0,7);x.fill();x.restore();
+  x.fillStyle='#8d97a3';x.font='12px Inter';x.fillText('window ±'+win.toFixed(win<10?2:0)+' mm',ix+6,iy+iw+16)}
+
+/* ---------- error vs time (log) with playhead ---------- */
+function drawChart(f=0){const [x,W,H]=ctx2(chart);x.clearRect(0,0,W,H);if(!D)return;const L=D.laws[law],l=36,r=10,tp=10,b=22;
+  const lo=Math.log10(0.01),hi=Math.log10(300),Y=v=>tp+(H-tp-b)*(1-(Math.log10(Math.max(v,0.01))-lo)/(hi-lo)),X=i=>l+(W-l-r)*i/N;
+  x.fillStyle='rgba(255,106,31,.06)';x.fillRect(X(D.approach_t/D.dt),tp,X((D.approach_t+D.draw_t)/D.dt)-X(D.approach_t/D.dt),H-tp-b);
+  x.font='11px Inter';x.fillStyle='#8d97a3';x.strokeStyle='#232a32';x.lineWidth=1;
+  for(const v of [0.01,0.1,1,10,100]){const y=Y(v);x.beginPath();x.moveTo(l,y);x.lineTo(W-r,y);x.stroke();x.fillText(v>=1?v:String(v),4,y+4)}
+  x.fillText('tool error, mm (log) · shaded: drawing the star',l+4,tp+12);x.fillText('0 s',l,H-6);x.fillText('14 s',W-r-26,H-6);
+  x.strokeStyle='#ff6a1f';x.lineWidth=1.6;x.beginPath();L.err.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+  x.strokeStyle='#fff';x.beginPath();x.moveTo(X(f),tp);x.lineTo(X(f),H-b);x.stroke()}
+const roC=new ResizeObserver(()=>{if(D){drawChart(Math.round(t/D.dt));drawPath(Math.round(t/D.dt))}});roC.observe(chart);roC.observe(pc);
+
+/* ---------- per-frame update ---------- */
+function frameAt(tt){const fi=tt/D.dt,i=Math.min(N,Math.floor(fi)),j=Math.min(N,i+1),a=fi-i,L=D.laws[law];
+  return {i:Math.min(N,Math.round(fi)),q:L.q[i].map((v,k)=>v+(L.q[j][k]-v)*a)}}
+let lastUi=0;
+function update(now){const dtw=Math.min(0.1,(now-last)/1000);last=now;
+  if(D){if(playing){t+=dtw*speed;if(t>T)t=0}
+    const {i,q}=frameAt(t),L=D.laws[law];fk(q);trailGeo.setDrawRange(Math.round(D.approach_t/D.dt),Math.max(0,i-Math.round(D.approach_t/D.dt)+1));
+    const p=L.p[i];tip.position.set(p[0]/1e3,p[1]/1e3,p[2]/1e3);
+    if(now-lastUi>60){lastUi=now;const e=L.err[i],ph=t<D.approach_t?'approach':t<D.approach_t+D.draw_t?'drawing':'hold';
+      $('clock').textContent=(playing?'LIVE':'PAUSED')+' · '+t.toFixed(2)+' s';$('tNow').textContent=t.toFixed(1)+' s';$('scrub').value=i;
+      $('hErr').textContent=(e<10?e.toFixed(2):e.toFixed(0))+' mm';$('sNow').textContent=$('hErr').textContent;$('hPh').textContent=ph;
+      const tau=L.tau[i],w=L.q[Math.min(N,i+1)].map((v,k)=>(v-L.q[Math.max(0,i-1)][k])/(2*D.dt));let sum=0,pk=0;
+      tau.forEach((v,k)=>{sum+=Math.abs(v);pk=Math.max(pk,Math.abs(v));const f=Math.min(1,Math.abs(v)/D.tau_max[k])*50,bar=$('jb'+k);
+        bar.style.left=(v>=0?50:50-f)+'%';bar.style.width=f+'%';$('jt'+k).textContent=v.toFixed(1)+' N·m';
+        $('ja'+k).textContent=(S[k]*q[k]*180/Math.PI).toFixed(1)+'°';$('jw'+k).textContent=(S[k]*w[k]).toFixed(2)+' rad/s'});
+      $('jsum').textContent=sum.toFixed(0)+' N·m';$('hTau').textContent=pk.toFixed(0)+' N·m';$('dTau').textContent='|τ| '+pk.toFixed(0)+' N·m';
+      drawPath(i);drawChart(i)}}
+  R.render(scene,cam);requestAnimationFrame(update)}
+
+/* ---------- start ---------- */
+(async()=>{try{place();resize();
+  const dataBuf=await fetchBuf('data.json');D=JSON.parse(new TextDecoder().decode(dataBuf));N=D.laws.op_id.q.length-1;T=N*D.dt;$('scrub').max=N;
+  const MJ=JSON.parse(new TextDecoder().decode(await fetchBuf('meshes.json'))),geo={};for(const n in MJ)geo[n]=mkGeo(MJ[n]);
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.15});
+  scene.add(new THREE.Mesh(geo.base,mat(0x3d434b)));
+  for(const c of D.chain){const obj=new THREE.Mesh(geo[MESH[c.name]],mat(COL[c.name]));obj.matrixAutoUpdate=false;scene.add(obj);
+    bodies.push({c,obj,matrix:new THREE.Matrix4(),local:new THREE.Matrix4().makeTranslation(...c.pos).multiply(quatM(c.quat)),parent:null})}
+  bodies.forEach(b=>b.parent=b.c.parent>=0?bodies[b.c.parent]:null);
+  const dp=new Float32Array(D.desired.length*3);D.desired.forEach((p,i)=>{dp[3*i]=p[0]/1e3;dp[3*i+1]=p[1]/1e3;dp[3*i+2]=p[2]/1e3});
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));desired=new THREE.Line(dg,new THREE.LineBasicMaterial({color:0x9aa3ad,transparent:true,opacity:0.7}));scene.add(desired);
+  trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*3),3));
+  trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xff6a1f}));trail.frustumCulled=false;scene.add(trail);
+  tip=new THREE.Mesh(new THREE.SphereGeometry(0.006,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(tip);
+  buildRank();setLaw('op_id');$('load').remove();
+ }catch(err){setLoad('Could not load the simulation files: '+err.message)}
+ requestAnimationFrame(n=>{last=n;update(n)})})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KUKA iiwa in MuJoCo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineering lab notebook, precise and confident
+   IDEA: a test-cell report sheet for a welding robot: verified numbers, stamped
+   PICTURE: the MuJoCo render of the arm drawing the star, the video playing in the hero
+   COLOUR and TYPE: graphite ink on white, robot-grey bands, one KUKA orange; Archivo + Inter
+   LAYOUT: hero video full width, a strip of verified figures, then one section per experiment */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16191d,#e9ecef);--mute:light-dark(#5b636c,#9aa3ad);--band:light-dark(#eef0f2,#1b1f24);--line:light-dark(#d9dde1,#2c3238);--or:#f26b1d;--ok:light-dark(#0f7a4a,#45c98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800}h3{font-size:19px;font-weight:700}
+p{max-width:68ch}a{color:var(--or)}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--band)}
+pre,.scroll{overflow-x:auto}code{font-family:"JetBrains Mono",monospace;font-size:.9em;overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mute);font-size:13px}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:6px;background:#fff}figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px 18px;align-items:center;padding:10px max(5vw,16px);flex-wrap:wrap}
+nav b{font-family:Archivo;font-weight:800;margin-right:auto}nav b span{color:var(--or)}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 0}nav a:hover{color:var(--or)}
+@media(max-width:900px){nav{position:static}}
+</style>
+<nav><div class="wrap"><b>iiwa<span>/</span>MuJoCo</b>
+<a href="#verify">Verification</a><a href="#replicate">Replication</a><a href="#tip">Torch tip</a><a href="#robust">Robustness</a><a href="#contact">Contact</a><a href="#run">Run it</a><a href="#lab">Torque lab</a><a href="#team">Team</a></div></nav>
+
+<style>
+.hero{padding-top:clamp(28px,4vw,56px)}
+.hero .kick{color:var(--or);font-weight:600;font-size:15px;margin:0 0 10px}
+.hero h1{font-size:clamp(34px,5vw,54px);font-weight:800;max-width:20ch}
+.hero .lead{font-size:18px;color:var(--mute);margin:0 0 28px}
+.vid{position:relative;border-radius:10px;overflow:hidden;background:#d8dde3;box-shadow:0 18px 40px -20px rgba(0,0,0,.45)}
+.vid video{display:block;width:100%;height:auto;aspect-ratio:1446/540}
+.vid .tag{position:absolute;left:12px;bottom:12px;background:rgba(18,20,23,.78);color:#fff;font-size:13px;padding:5px 10px;border-radius:4px}
+</style>
+<header class="band hero"><div class="wrap">
+<p class="kick">AASTU · Introduction to Robotics (EMEg5107) · Section B · Report Chapter 10</p>
+<h1>The KUKA LBR iiwa 14 R820, rebuilt in a second physics engine</h1>
+<p class="lead">MuJoCo, built straight from the SolidWorks/Simscape export, matches the MATLAB model to 1e-8 and then runs the tests MATLAB could not: a wrong model, joint friction, an unknown payload, and the torch touching a steel plate.</p>
+<div class="vid"><video src="iiwa_star_IJC_vs_CTC.mp4" autoplay muted loop playsinline controls poster="fig/mj_star_render.png"></video><span class="tag">Star traced by the torch tip: IJC (left) vs computed torque (right)</span></div>
+</div></header>
+<section class="band" id="lab" style="padding:28px 0"><div class="wrap" style="display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+<img src="lab_preview.png" alt="iiwa torque control lab dashboard" style="width:min(520px,100%);border-radius:10px;box-shadow:0 18px 40px -20px rgba(0,0,0,.45)">
+<div style="flex:1;min-width:260px">
+<p class="kick" style="color:var(--or);font-weight:600;margin:0 0 8px">Report Section 9.11 · ROS 2</p>
+<h2 style="margin:0 0 10px">Live torque control lab: all nine control laws</h2>
+<p style="margin:0 0 14px">The 3D robot replays the star traced over the ROS 2 torque loop with every law of the course slides, from independent joint control to operational-space inverse dynamics. Pick a law, slow it down, watch the error and the joint torques.</p>
+<p style="margin:0 0 6px"><b>Online:</b> <a href="https://claude.ai/artifact/KfWrtFQ143x7wKtuyvKrSu">claude.ai/artifact/KfWrtFQ143x7wKtuyvKrSu</a></p>
+<p style="margin:0"><b>Offline:</b> double-click <code>lab/open_lab.bat</code> (needs Python), it opens http://localhost:8765</p>
+</div></div></section>
+
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.stats div{background:var(--bg);padding:22px 18px}
+.stats strong{display:block;font-family:Archivo;font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1.05}
+.stats span{font-size:14px;color:var(--mute)}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap" style="padding:0 max(5vw,16px)"><div class="stats">
+<div><strong>1.3e-8</strong><span>kg·m² worst mass-matrix gap to Simscape, over 200 random poses</span></div>
+<div><strong>0.003 mm</strong><span>difference in IJC error on the weld line, Simulink vs MuJoCo</span></div>
+<div><strong>121 → 0.78</strong><span>mm, CTC seam error with an unknown 2 kg load, before and after adding an integral</span></div>
+<div><strong>7.8 ms</strong><span>to detect contact with the plate, without a force sensor</span></div>
+</div></section>
+
+<style>.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ck ol{margin:0;padding-left:1.2em}.ck li{margin-bottom:10px}
+.badge{display:inline-block;font-size:13px;font-weight:600;color:var(--ok);border:1px solid currentColor;border-radius:99px;padding:2px 10px;margin-bottom:14px}
+@media(max-width:800px){.ck{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band" id="verify"><div class="wrap ck">
+<div>
+<span class="badge">Re-run 5 Dec 2026: all results reproduced</span>
+<h2>Built from the CAD export, checked against Simscape</h2>
+<p>Each body is placed from the Simscape Multibody Link data file by T<sub>child</sub> = T<sub>parent</sub>·(B F⁻¹)·(F R<sub>z</sub>(q) F⁻¹), so the child sits at B F⁻¹ and its hinge lies along the z axis of F. The joint angles are the MATLAB angles.</p>
+<table><thead><tr><th>Over 200 random poses</th><th>Worst difference</th></tr></thead><tbody>
+<tr><td>Mass matrix M(q)</td><td>1.33e-8 kg·m²</td></tr>
+<tr><td>Gravity vector g(q)</td><td>1.31e-7 N·m</td></tr>
+<tr><td>Coriolis C(q,q̇)q̇</td><td>3.3e-8 N·m</td></tr>
+<tr><td>Tool position</td><td>2.1e-6 mm</td></tr>
+<tr><td>Corrected URDF vs Simscape, M / g</td><td>0.50 % / 1.11 %</td></tr>
+</tbody></table>
+</div>
+<div>
+<h3>What the rebuild found</h3>
+<ol>
+<li><b>Joints A3–A7 turn the other way to the D-H table.</b> q<sub>CAD</sub> = S·q<sub>DH</sub>, S = diag(1, 1, −1, −1, −1, −1, −1). Without the sign map the models disagree by up to 872 mm; with it, under 5 mm.</li>
+<li><b>The “base offset” is just where SolidWorks put the base:</b> [61.0, 120.7, 54.7] mm, the export's ground transform. Measured from the base it is 0.5 mm.</li>
+<li><b>The URDF inertias were wrong.</b> Every centre of mass sat outside its link, by up to 283 mm. Rewritten from the export.</li>
+<li><b>The CAD carries water density</b>, 1.00 g/cm³ on every link: 23.8 kg against KUKA's 30 kg.</li>
+<li><b>The welder joint is frozen correctly</b> at −18.03°, as a weld joint in Simulink.</li>
+</ol>
+</div>
+</div></section>
+
+<section class="band alt" id="replicate"><div class="wrap">
+<h2>Same controllers, same gains, two engines</h2>
+<p>The three controllers were transcribed block by block from Simulink. MuJoCo integrates with RK4 at 0.2 ms; Simulink used ode23t at a relative tolerance of 10⁻³. IJC and PDG agree to hundredths of a millimetre. CTC is 5–6× smaller in MuJoCo: with an exact model its residual is only integration error, so it measures the solver, not the controller.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Trajectory</th><th>Controller</th><th>Simulink (mm)</th><th>MuJoCo (mm)</th><th>Peak torque</th></tr></thead><tbody id="rep"></tbody></table></div>
+</div></section>
+
+<style>.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band" id="tip"><div class="wrap two">
+<figure><img src="fig/mj_three_points.png" alt="Trajectory B with IJC measured at the mounting frame, flange and nozzle tip" loading="lazy"><figcaption>Trajectory B with IJC: one simulated motion, measured at three points.</figcaption></figure>
+<div>
+<h2>The weld happens 158 mm further out</h2>
+<p>Chapter 8 measured error at the torch's mounting frame. At the nozzle tip, IJC and PDG errors are 28–44 % larger. On the seam itself the motion is slow, so IJC goes only from 9.5 to 10.8 mm. The ranking of controllers does not change.</p>
+<div class="scroll"><table><thead><tr><th>Max error (mm)</th><th>A mount</th><th>A tip</th><th>B mount</th><th>B tip</th><th>Star mount</th><th>Star tip</th></tr></thead><tbody id="tipt"></tbody></table></div>
+</div>
+</div></section>
+
+<style>.cell.hi{color:var(--or);font-weight:700}</style>
+<section class="band alt" id="robust"><div class="wrap">
+<h2>When the robot is not the model, computed torque needs an integrator</h2>
+<p>The controllers keep the nominal model and gains; only the simulated robot changes. With an exact model, CTC is a thousand times better than IJC. With an unknown 2 kg payload its seam error jumps from 0.001 to 121 mm, because a wrong mass is mostly a constant gravity error and CTC has nothing to absorb it. Adding an integral term to the outer loop, τ = M(q)(q̈<sub>r</sub> + 3ω<sub>c</sub>ė + 3ω<sub>c</sub>²e + ω<sub>c</sub>³∫e dt) + C q̇ + g, brings it back.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Robot (seam / star, mm at the tip)</th><th>IJC</th><th>PDG</th><th>CTC</th><th>CTC + integral</th></tr></thead><tbody id="rob"></tbody></table></div>
+<p style="font-size:14px;color:var(--mute)">Orange marks the best controller in each row. Friction values are illustrative (1.5–2.5 % of each axis limit), not measured.</p>
+<figure style="margin-top:24px"><img src="fig/mj_robustness.png" alt="Dot plot of torch-tip error by scenario and controller, log scale" loading="lazy"><figcaption>Torch-tip error by scenario, log scale.</figcaption></figure>
+<p style="margin-top:20px"><b>Every controller fails with 5 kg.</b> At the working pose the load raises the inertia about A6 tenfold, from 0.020 to 0.195 kg·m², so the wrist loops lose about two-thirds of their bandwidth. No feedback design fixes that: the controller has to be told about the load, which is why a real KUKA controller needs the tool's load data before it moves.</p>
+</div></section>
+
+<section class="band" id="contact"><div class="wrap">
+<h2>Feeling the plate with the dynamic model alone</h2>
+<div class="two" style="align-items:start">
+<figure><img src="fig/mj_contact_scene.png" alt="Torch tip approaching a steel plate" loading="lazy"><figcaption>A steel plate 20 mm ahead of the tip. The tip is commanded 40 mm along the nozzle over 4 s.</figcaption></figure>
+<div>
+<p>A generalised-momentum observer with K<sub>O</sub> = 50 s⁻¹ (20 ms) turns any torque the model did not predict into a residual r. It needs only joint angles, velocities, commanded torques and the model. Contact is declared when any joint's residual passes 0.5 N·m, and F̂ = (Jᵀ)⁺r gives the force.</p>
+<table><thead><tr><th></th><th>No reaction</th><th>Stop on detection</th></tr></thead><tbody id="ct"></tbody></table>
+</div></div>
+<figure style="margin-top:28px"><img src="fig/mj_contact.png" alt="True and estimated contact force over time" loading="lazy"><figcaption>Contact force along the torch: MuJoCo's true value and the observer's estimate.</figcaption></figure>
+<h3 style="margin-top:28px">The same model error blinds the observer</h3>
+<p>In free motion along the weld line, with no contact, the largest residual is 0.004 N·m with an exact model. With the 2 kg payload it is 16.2 N·m on A2, while the 7 N contact gives only 3.35 N·m there. Any threshold high enough to avoid false alarms would miss the contact. The tool's load data has to be right for the arm both to follow its path and to notice what it hits.</p>
+<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Free-motion residual</th><th>Exact</th><th>Links +26 %</th><th>Joint friction</th><th>2 kg payload</th></tr></thead><tbody><tr><td>Largest joint (N·m)</td><td>0.004</td><td>10.0</td><td>5.7</td><td>16.2</td></tr></tbody></table></div>
+</div></section>
+
+<style>
+.cmds{display:grid;gap:10px}.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:#16191d;color:#e9ecef;border-radius:6px;padding:10px 12px}
+.cmd code{font-size:14px}.cmd small{display:block;color:#9aa3ad;font-family:Inter;font-size:13px;margin-top:2px}
+.cmd button{font:600 13px Inter;background:transparent;color:#fff;border:1px solid #5b636c;border-radius:4px;min-height:36px;padding:0 12px;cursor:pointer}.cmd button:hover,.cmd button:focus-visible{border-color:var(--or);color:var(--or);outline:none}
+.limits li{margin-bottom:8px}
+</style>
+<section class="band alt" id="run"><div class="wrap two" style="align-items:start">
+<div>
+<h2>Run it yourself</h2>
+<p>Works on Windows, macOS and Linux, with no MATLAB or ROS. Open a terminal in the <code>6 MuJoCo</code> folder. Each viewer run simulates for 10–40 s, then opens a 3D window that loops. Close the window or press Ctrl+C to stop.</p>
+<div class="cmds" id="cmds"></div>
+</div>
+<div>
+<h3>Reproduce every number, in order</h3>
+<div class="scroll"><table><thead><tr><th>Script</th><th>Checks</th><th>Time</th></tr></thead><tbody id="rp"></tbody></table></div>
+<h3 style="margin-top:28px">Limits</h3>
+<ul class="limits">
+<li>Contact is frictionless: with Coulomb friction a 3 mm point contact chatters in the solver.</li>
+<li>Friction values are illustrative, not identified from a real iiwa.</li>
+<li>Rigid model: no harmonic-drive flexibility in either engine.</li>
+<li>Only masses, payload and friction were varied; errors in the CAD geometry itself are not tested.</li>
+</ul>
+</div>
+</div></section>
+
+<style>.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}.team li{border-top:2px solid var(--or);padding-top:8px}.team span{display:block;color:var(--mute);font-size:14px}
+footer{font-size:14px;color:var(--mute)}</style>
+<section class="band" id="team"><div class="wrap">
+<h2>Section B</h2>
+<p>Final project for Introduction to Robotics (EMEg5107), Addis Ababa Science and Technology University. Submitted to Mr. Mulat Tigabu, 4 December 2026.</p>
+<ul class="team" id="tm"></ul>
+<footer style="margin-top:40px">Every number on this page comes from <code>6 MuJoCo/results/*.json</code> and Chapter 10 of the report, and was re-run from the scripts on 5 December 2026.</footer>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rep=[["A, joint space","IJC","37.552","37.555","10.6 %"],["","PDG","9.272","9.288","10.3 %"],["","CTC","0.0093","0.0020","10.2 %"],["B, Cartesian line","IJC","45.8626","45.8625","12.4 %"],["","PDG","13.728","13.752","12.2 %"],["","CTC","0.0176","0.0030","12.0 %"],["Star, while drawing","IJC","5.936","5.931","–"],["","PDG","7.263","7.257","–"],["","CTC","0.0098","0.0020","–"]];
+$('rep').innerHTML=rep.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const tip=[["IJC","37.56","47.99","45.86","59.17","5.93","8.56"],["PDG","9.29","12.89","13.75","19.45","7.26","9.77"],["CTC","0.002","0.002","0.003","0.004","0.002","0.003"]];
+$('tipt').innerHTML=tip.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const rob=[["Exactly as modelled",[10.8,8.6],[1.7,9.8],[0.001,0.003],[0.000,0.001]],["Links 26 % heavier",[14.7,12.6],[58.2,67.7],[12.8,14.1],[0.07,0.37]],["2 kg unknown payload",[13.6,26.9],[160.6,178.3],[121.4,125.1],[0.78,4.1]],["5 kg unknown payload",[84.8,97.9],[293.0,316.2],[207.8,214.4],[134.1,137.8]],["Joint friction",[31.9,37.3],[36.3,40.5],[42.7,42.3],[9.6,28.1]],["All three combined",[25.9,50.0],[197.5,236.2],[125.1,167.8],[13.5,31.2]]];
+$('rob').innerHTML=rob.map(([n,...v])=>{const b=v.reduce((k,x,i)=>x[0]<v[k][0]?i:k,0);return `<tr><td>${n}</td>`+v.map((x,i)=>`<td class="cell${i===b&&n!=='Exactly as modelled'?' hi':''}">${x[0]} / ${x[1]}</td>`).join('')+'</tr>'}).join('');
+const ct=[["Contact begins","4.5002 s","4.5002 s"],["Detected","4.5080 s","4.5080 s"],["Delay","7.8 ms","7.8 ms"],["Force when detected","2.7 N","2.7 N"],["Peak force","7.0 N","3.5 N"],["Final force","6.96 N","0.05 N"],["Observer's estimate","6.96 N","0.05 N"]];
+$('ct').innerHTML=ct.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const cmds=[["pip install mujoco numpy scipy matplotlib trimesh pillow","Install once, about 2 minutes"],["python view_mujoco.py","Star, computed torque"],["python view_mujoco.py --ctrl IJC","Star, independent joint PID"],["python view_mujoco.py --path line","The 100 mm weld line"],["python view_mujoco.py --payload 2","2 kg load the controller doesn't know about"],["python view_mujoco.py --payload 2 --ctrl CTC_I","…and the integral fix"],["python view_mujoco.py --contact","Torch touches a plate and stops"]];
+$('cmds').innerHTML=cmds.map((c,i)=>`<div class="cmd"><div><code>${c[0]}</code><small>${c[1]}</small></div><button type="button" data-i="${i}">Copy</button></div>`).join('');
+$('cmds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;navigator.clipboard.writeText(cmds[b.dataset.i][0]).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{b.textContent='Select text'})});
+const rp=[["validate_mjcf.py","MuJoCo vs Simscape, 200 poses","~10 s"],["sign_convention.py","A3–A7 sign map: 872 → 4 mm","~5 s"],["dh_vs_cad_fit.py","Section 2.6 redone","~10 s"],["validate_urdf.py","Corrected URDF vs Simscape","~10 s"],["run_study.py","Controller study replication","~1 min"],["run_robust.py","Heavier arm, payloads, friction","~4 min"],["run_robust.py PDG_I,CTC_I …","Same, integral controllers","~4 min"],["run_contact.py","Touch sensing","~2 min"],["observer_floor.py","Residual under model error","~3 min"],["ros_loop_emulator.py","ROS 2 loop on the coupled arm","~6 min"],["make_figures.py","Figures","~30 s"],["render_video.py","The video (needs ffmpeg)","~8 min"]];
+$('rp').innerHTML=rp.map(r=>`<tr><td><code>${r[0]}</code></td><td style="text-align:left;white-space:normal">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const tm=[["Habtemariam Getnet","ETS0689/15"],["Hailegiorgis Tesfaye","ETS0607/15"],["Kirubel Girma","ETS0789/15"],["Mikiyas Elias","ETS0939/15"],["Mohammed Yimer","ETS0971/15"],["Hiwot Enkuye","ETS0701/15"]];
+$('tm').innerHTML=tm.map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
+}
+</script>
+</body>
+</html>
