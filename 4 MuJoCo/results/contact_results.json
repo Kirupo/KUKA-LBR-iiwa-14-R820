@@ -1,0 +1,48 @@
+{
+ "no reaction": {
+  "t_contact": 4.5002,
+  "t_detect": 4.508,
+  "delay_ms": 7.799999999999585,
+  "F_peak": 6.97563362176727,
+  "F_at_detect": 2.689584599262502,
+  "F_final": 6.955994992450081,
+  "est_err_Nm": 0.07106367124977475,
+  "Fhat_final": 6.955995325134657,
+  "F_true_final_along_axis": 6.95599499245008
+ },
+ "stop on detection": {
+  "t_contact": 4.5002,
+  "t_detect": 4.508,
+  "delay_ms": 7.799999999999585,
+  "F_peak": 3.5251423693730395,
+  "F_at_detect": 2.689584599262502,
+  "F_final": 0.049491016891378935,
+  "est_err_Nm": 0.0001739669454637674,
+  "Fhat_final": 0.04949101689137895,
+  "F_true_final_along_axis": 0.049491016891378935
+ },
+ "contact_friction_note": {
+  "mu": 0.3,
+  "chatter_fraction_pyramidal": 0.096,
+  "chatter_fraction_elliptic": 0.081,
+  "final_force_with_friction_N": 9.14,
+  "final_force_frictionless_N": null
+ },
+ "threshold": 0.5,
+ "free_floor": 2.68286721537373e-05,
+ "KO": 50.0,
+ "geometry": {
+  "tip0": [
+   -0.8181548187178554,
+   -0.012701829032666517,
+   0.706479465717465
+  ],
+  "n": [
+   -0.7936348387166079,
+   -0.530632670870212,
+   -0.2976116788373886
+  ],
+  "gap_mm": 20.0,
+  "travel_mm": 40.0
+ }
+}

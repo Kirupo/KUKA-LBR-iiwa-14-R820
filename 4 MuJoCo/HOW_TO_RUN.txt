@@ -1,0 +1,95 @@
+KUKA LBR iiwa 14 R820 -- MuJoCo: HOW TO RUN EVERYTHING
+=======================================================
+AASTU Introduction to Robotics (EMEg5107), Section B
+
+MuJoCo runs directly on Windows (no Ubuntu, no ROS). Every command is typed
+in Windows cmd. Use two windows: W1 runs things, W2 stops things.
+
+First, in W1, go to this folder (every command below needs it):
+
+  cd /d "C:\Users\HP\OneDrive\Desktop\Classes\AASTU\5th 1st\robotics\Introduction to Robotics 2026\Assigment\Section B KUKA LBR iiwa 14 R820\6 MuJoCo"
+
+(On another PC: copy the "6 MuJoCo" folder to C:\iiwa_mujoco and use
+ cd /d C:\iiwa_mujoco   -- see NEW PC at the end.)
+
+
+1. CHECK EVERYTHING  [W1, 3-8 min, stops by itself]
+---------------------------------------------------
+Runs every experiment of Chapter 10 and the nine control laws in a
+temporary copy and compares each number with the report. Ends with
+"17 passed, 0 failed  --  MuJoCo side is fully working." Saves check_mujoco.txt.
+
+  python verify_mujoco.py
+
+With the two robustness sweeps as well (12 more minutes):
+
+  python verify_mujoco.py --full
+
+
+2. WATCH IT IN 3D  [W1, each runs until you close the window]
+-------------------------------------------------------------
+Each one simulates first (10-40 s, it prints the error), then opens the
+MuJoCo window and replays in a loop. Grey line = commanded path, orange =
+what the torch tip really draws. Rotate with the left mouse button, zoom
+with the wheel. Stop: close the window, or Ctrl+C in W1.
+
+  Star, computed-torque control (CTC):
+  python view_mujoco.py
+
+  Star, independent joint PID (IJC), compare with the one above:
+  python view_mujoco.py --ctrl IJC
+
+  The 100 mm weld seam:
+  python view_mujoco.py --path line
+
+  A 2 kg load the controller does not know about, then the integral fix:
+  python view_mujoco.py --payload 2
+  python view_mujoco.py --payload 2 --ctrl CTC_I
+
+  Torch touches a plate and the robot feels it and stops:
+  python view_mujoco.py --contact
+
+  The control laws of the course slides (Control.pdf), slow motion:
+  python view_mujoco.py --law op_id --speed 0.5
+  python view_mujoco.py --law pd --speed 0.5
+  python view_mujoco.py --law pd_g --speed 0.5
+  python view_mujoco.py --law op_pd_g --speed 0.5
+  (all nine: ijc rmrc pd pd_g id_pd id_pid op_pd_g op_pd_gx op_id)
+
+
+3. THE RESULT TABLES  [W1, stop by themselves]
+----------------------------------------------
+  python run_control_laws.py     the nine laws, Table 9.8           ~2-5 min
+  python run_study.py            IJC / PDG / CTC, Chapter 10        ~1-3 min
+  python run_contact.py          touch sensing                      ~1 min
+  python run_robust.py           model-error sweep                  ~5-10 min
+  python make_figures.py         the report figures, results\figures  ~10 s
+  python render_video.py         the MP4 video (needs ffmpeg)       ~8 min
+
+(These overwrite the files in results\ with identical numbers.)
+
+
+4. STOP  [W2]
+-------------
+Close the MuJoCo window, or press Ctrl+C in W1. Nothing keeps running
+in the background.
+
+
+RESULTS ON THIS PC (6 December 2026)
+------------------------------------
+MuJoCo model vs Simscape   tool 2e-6 mm, mass matrix 3e-8, gravity 1e-7 N m
+Nine laws                  op_id 0.35 mm, id_pid 0.04, pd 177.60 (= ROS 2 to 0.03 mm)
+
+
+NEW PC (no Python yet)                                   [about 10 min]
+-----------------------------------------------------------------------
+1. Install Python 3.12, in cmd:
+     winget install -e --id Python.Python.3.12
+   (or download it from python.org and tick "Add python.exe to PATH")
+   Close cmd and open a new one.
+2. Install the libraries:
+     pip install mujoco numpy scipy matplotlib trimesh pillow
+3. Copy the "6 MuJoCo" folder to C:\iiwa_mujoco, then:
+     cd /d C:\iiwa_mujoco
+     python verify_mujoco.py
+4. Then any command from sections 2 and 3 above.
