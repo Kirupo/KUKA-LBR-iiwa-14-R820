@@ -1,0 +1,123 @@
+KUKA LBR iiwa 14 R820 -- ROS 2: HOW TO RUN EVERYTHING
+=====================================================
+AASTU Introduction to Robotics (EMEg5107), Section B
+
+Every command below is typed in Windows cmd. ROS 2 Humble runs inside
+Ubuntu 22.04 (WSL2); RViz opens as a normal window on the Windows desktop.
+
+Use two cmd windows:
+  W1  runs things
+  W2  stops things
+
+The project folder (P below) is
+  /mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/KUKA ROBOT 2024/ROS2
+(the same scripts are in "Section B KUKA LBR iiwa 14 R820\4 ROS2").
+On ANOTHER PC: see FRIEND_PC_SETUP.txt. Copy this ROS2 folder to C:\iiwa_ros2
+and use /mnt/c/iiwa_ros2 wherever the long path appears below.
+
+
+0. ONE-TIME SETUP (already done on this PC)
+-------------------------------------------
+ROS 2 Humble and MuJoCo installed in Ubuntu 22.04 by setup_ros2.sh
+(on a new PC follow FRIEND_PC_SETUP.txt). MuJoCo alone, if ever needed:
+  wsl -d Ubuntu-22.04 -- python3 -m pip install --user --default-timeout=1000 --retries 10 mujoco
+
+
+1. BEFORE EVERY DEMO  [W1, about 5 s]
+-------------------------------------
+Clears any RViz window left stuck from an earlier run:
+
+  wsl --shutdown
+
+
+2. CHECK EVERYTHING  [W1, 5-8 min, stops by itself]
+---------------------------------------------------
+Rebuilds the package from this folder and runs 32 automated checks over
+every launch file, every node and the control results. Ends with
+"32 passed, 0 failed  --  ROS 2 side is fully working."
+
+  wsl -d Ubuntu-22.04 -- bash "/mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/KUKA ROBOT 2024/ROS2/verify_ros2.sh"
+
+
+3. THE DEMONSTRATIONS IN RVIZ  [W1, each runs until you stop it]
+----------------------------------------------------------------
+Stop any of them from W2 (about 3 s), then start the next one:
+
+  wsl -d Ubuntu-22.04 -- bash "/mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/KUKA ROBOT 2024/ROS2/stop_ros2.sh"
+
+3.1 The robot model with a slider for every joint
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description display.launch.py"
+
+3.2 Every joint sweeping through its range
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description demo.launch.py"
+
+3.3 Closed loop, ideal joints: controller and plant talk over topics, star
+    traced with feedforward (add  feedforward:=false  to compare)
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description closed_loop.launch.py"
+
+3.4 The same loop on the full coupled dynamics (MuJoCo, CAD model)
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description mujoco_loop.launch.py"
+
+3.5 TORQUE CONTROL: the control laws of the course slides (Control.pdf)
+    RViz opens in ~15 s, the arm moves after ~25 s. Grey line = desired
+    star, orange line = what the torch really draws. One lap = 15 s.
+
+   Run IJC, PDG and CTC in order from Windows CMD or PowerShell.
+   On this PC, run the command from any folder. After the
+   ROS 2 workspace is built, stop any running robot demo and run this line:
+
+     wsl -d Ubuntu-22.04 -- bash -lc "source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash && python3 '/mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/Section B KUKA LBR iiwa 14 R820/4 ROS2/run_three.py'"
+
+   Each controller draws one star in RViz. RViz closes and reopens between
+   controllers. The terminal prints all three first-lap errors at the end.
+   Press Ctrl+C to stop the sequence. For a run without RViz, add --headless
+   after run_three.py' inside the closing double quote.
+
+    Operational-space inverse dynamics, the best law (0.35 mm):
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=op_id"
+
+    The three to show side by side (stop between them):
+      law:=pd       joint PD, no gravity term: the star hangs ~18 cm low (slide 16)
+      law:=pd_g     joint PD + gravity compensation: on the star (1.95 mm)
+      law:=op_pd_g  operational PD + gravity, joint damping: wobbly (5.9 mm)
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=pd"
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=pd_g"
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=op_pd_g"
+
+    All nine laws (replace the law:= value):
+      ijc       decentralized PID per joint             3.30 mm
+      rmrc      resolved motion rate dq = J#(xd - x)    3.29 mm
+      pd        joint PD                              177.61 mm
+      pd_g      joint PD + gravity                      1.95 mm
+      id_pd     joint inverse dynamics, PD              0.35 mm
+      id_pid    joint inverse dynamics, PID             0.04 mm
+      op_pd_g   operational PD + g, joint damping       5.87 mm
+      op_pd_gx  operational PD + g, task damping        1.07 mm
+      op_id     operational inverse dynamics            0.35 mm
+
+    Holding still instead of drawing (shows the slide-16 sag in numbers):
+  wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=pd path:=hold"
+
+
+4. THE FULL RESULTS TABLE  [W1, 15-25 min, stops by itself, no RViz]
+--------------------------------------------------------------------
+Runs all nine laws one after the other and writes results_control_laws.txt
+next to this file:
+
+  wsl -d Ubuntu-22.04 -- bash "/mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/KUKA ROBOT 2024/ROS2/run_control_laws.sh"
+
+
+5. STOP EVERYTHING  [W2, about 3 s]
+-----------------------------------
+  wsl -d Ubuntu-22.04 -- bash "/mnt/c/Users/HP/OneDrive/Desktop/Classes/AASTU/5th 1st/robotics/Introduction to Robotics 2026/Assigment/KUKA ROBOT 2024/ROS2/stop_ros2.sh"
+
+If it reports "STILL ALIVE" twice, close all of WSL (about 5 s):
+  wsl --shutdown
+
+
+RESULTS MEASURED ON THIS PC (9 December 2026)
+---------------------------------------------
+verify_ros2.sh        32 passed, 0 failed
+run_control_laws.sh   the table in 3.5, identical to the report (Section 9.11)
+Slide 16              PD alone: joint 2 sags 7.823 deg, predicted 7.827 deg;
+                      tool 176.7 mm off; with gravity compensation 0.41 mm

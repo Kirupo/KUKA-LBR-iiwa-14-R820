@@ -1,0 +1,21 @@
+MOTION-CONTROL LAWS OF THE COURSE SLIDES, OVER ROS 2, ON THE MUJOCO (CAD) PLANT
+2026-12-05 09:56   Ubuntu 24.04.5 LTS, ROS 2 Humble (RoboStack), measured by Claude before delivery
+
+Star of 80 mm radius, 2 s per stroke, second lap (11 s, 5001 samples at 500 Hz).
+Error = distance of the URDF tool point from the desired point.
+
+law       what it is                                                   mean mm    max mm
+ijc       decentralized PID per joint on the IK reference                 3.30      8.72
+rmrc      decentralized, resolved motion rate dq = J#(x_d - x)          3.29      8.74
+pd        joint PD, no gravity compensation                             177.61    194.05
+pd_g      joint PD + gravity compensation                                 1.95      3.61
+id_pd     joint inverse dynamics, PD + feedforward                        0.35      0.46
+id_pid    joint inverse dynamics, PID + feedforward                       0.04      0.12
+op_pd_g   operational-space PD + gravity, joint damping                   5.87     15.03
+op_pd_gx  operational-space PD + gravity, task-space damping              1.07      1.71
+op_id     operational-space inverse dynamics                              0.35      0.41
+
+Holding the home pose (path:=hold), joint error q - q_d in degrees:
+  pd: -0.000 +7.823 -0.710 -8.611 +3.742 +3.108 +0.114 | slide 16, -Kp^-1 g(q) = -0.000 +7.827 -0.655 -8.621 +3.765 +3.174 -0.226 | tool off by 176.70 mm
+  pd_g: -0.000 -0.005 -0.043 +0.014 -0.010 -0.051 +0.503 | tool off by 0.41 mm
+

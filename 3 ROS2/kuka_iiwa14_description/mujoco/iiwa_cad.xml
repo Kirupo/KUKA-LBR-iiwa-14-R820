@@ -1,0 +1,83 @@
+<mujoco model="kuka_iiwa14_cad">
+  <compiler angle="radian" meshdir="../meshes" autolimits="true"/>
+  <option gravity="0 0 -9.80665" timestep="0.0005" integrator="implicitfast"/>
+  <visual><global offwidth="1280" offheight="960"/><quality shadowsize="4096"/></visual>
+  <asset>
+    <mesh name="base" file="base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_1" file="link_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_2" file="link_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_3" file="link_3.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_4" file="link_4.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_5" file="link_5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_6" file="link_6.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="link_7" file="link_7.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="Welder" file="Welder.stl" scale="0.001 0.001 0.001"/>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.94 0.95 0.97" rgb2="0.70 0.74 0.80" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".92 .92 .9" rgb2=".84 .84 .82" width="512" height="512"/>
+    <material name="floor" texture="grid" texrepeat="8 8"/>
+    <material name="arm" rgba="0.86 0.87 0.89 1"/>
+    <material name="dark" rgba="0.25 0.27 0.30 1"/>
+    <material name="torch" rgba="0.80 0.45 0.15 1"/>
+    <material name="steel" rgba="0.55 0.58 0.62 1"/>
+  </asset>
+  <default>
+    <geom contype="0" conaffinity="0"/>
+  </default>
+  <worldbody>
+    <light pos="1.5 -1.5 3" dir="-0.5 0.5 -1" diffuse="0.8 0.8 0.8"/>
+    <light pos="-1.5 1 2.5" dir="0.5 -0.3 -1" diffuse="0.35 0.35 0.35"/>
+    <geom name="floor" type="plane" size="2 2 0.05" material="floor"/>
+    <geom name="base" type="mesh" mesh="base" material="dark"/>
+    <body name="link1" pos="-1.39699294e-17 -2.60566023e-18 0" quat="1 0 0 0">
+      <inertial pos="-1.31949583e-06 -0.0337947495 0.279903272" mass="4.10862133" fullinertia="0.0329818901 0.0332741962 0.0123266806 -7.50243127e-08 3.06505196e-07 0.00492571548"/>
+      <joint name="A1" type="hinge" pos="1.39699294e-17 2.60566023e-18 0" axis="0 0 1" damping="0" frictionloss="0" armature="0"/>
+      <geom type="mesh" mesh="link_1" material="arm"/>
+      <body name="link2" pos="4.26325641e-17 2.77555756e-16 -4.4408921e-16" quat="1 0 0 0">
+        <inertial pos="0.000151981251 0.0419853794 0.418803201" mass="3.95175333" fullinertia="0.030594414 0.0304195853 0.0110177306 -2.2626042e-05 3.30663064e-05 0.00488673067"/>
+        <joint name="A2" type="hinge" pos="-4.26325641e-17 -0.149637538 0.36" axis="-1.11022302e-16 1 0" damping="0" frictionloss="0" armature="0"/>
+        <geom type="mesh" mesh="link_2" material="dark"/>
+        <body name="link3" pos="-0.000872465172 -4.40554593e-06 0" quat="1 -3.44509285e-16 -1.19773769e-16 -1.36602378e-32">
+          <inertial pos="0.000574609374 0.0295661071 0.690999705" mass="3.17535075" fullinertia="0.0250815042 0.0238098834 0.00760909878 1.27965362e-05 4.90380033e-05 -0.00487420876"/>
+          <joint name="A3" type="hinge" pos="0.000872465172 4.40554593e-06 0.564" axis="-2.39547537e-16 5.6655389e-16 -1" damping="0" frictionloss="0" armature="0"/>
+          <geom type="mesh" mesh="link_3" material="arm"/>
+          <body name="link4" pos="-5.85523383e-15 7.63061489e-16 9.99200722e-16" quat="1 8.31237468e-17 6.99488284e-17 -2.68617919e-17">
+            <inertial pos="0.00114637994 -0.0342591356 0.847420495" mass="2.73950633" fullinertia="0.0172030912 0.0163943284 0.00613852306 1.12981654e-05 4.06894099e-05 -0.00284699529"/>
+            <joint name="A4" type="hinge" pos="0.000867415762 0.000504380049 0.78" axis="-0.0100988183 0.999949006 -2.22044605e-16" damping="0" frictionloss="0" armature="0"/>
+            <geom type="mesh" mesh="link_4" material="dark"/>
+            <body name="link5" pos="1.02567694e-14 1.1246552e-15 -3.33066907e-16" quat="1 -2.35640379e-22 -2.35760325e-15 -2.8897537e-20">
+              <inertial pos="0.000685191625 -0.0213857169 1.03996685" mass="1.69369992" fullinertia="0.0100791934 0.00870227443 0.00446935478 1.21002965e-05 -2.57732204e-05 0.00309020094"/>
+              <joint name="A5" type="hinge" pos="0.000671803299 2.3789948e-06 0.963999891" axis="0.00109055366 1.10138648e-05 -0.999999405" damping="0" frictionloss="0" armature="0"/>
+              <geom type="mesh" mesh="link_5" material="arm"/>
+              <body name="link6" pos="-2.55757438e-13 -3.21964677e-15 -1.77635684e-15" quat="1 -3.46372775e-16 -2.23955736e-18 -3.86651544e-16">
+                <inertial pos="0.000436194033 0.000347725857 1.18056768" mass="1.80828745" fullinertia="0.004893476 0.00468524161 0.00356522896 2.42921634e-06 -2.52655579e-06 0.000244427359"/>
+                <joint name="A6" type="hinge" pos="0.00104924198 -0.0606969046 1.17999976" axis="0.0100988183 -0.999949006 -8.8817842e-16" damping="0" frictionloss="0" armature="0"/>
+                <geom type="mesh" mesh="link_6" material="dark"/>
+                <body name="link7" pos="1.69135539e-15 9.02788849e-16 -2.22044605e-15" quat="1 2.22044605e-16 -9.83970719e-17 2.44839603e-32">
+                  <inertial pos="0.000605953256 -1.62607927e-05 1.27841004" mass="0.313288281" fullinertia="0.000223457728 0.000226135831 0.000347705266 -1.28108013e-07 -4.18864432e-07 6.71399696e-08"/>
+                  <joint name="A7" type="hinge" pos="0.000436243709 1.3500312e-15 1.26039976" axis="-1.96794144e-16 -5.6655389e-16 -1" damping="0" frictionloss="0" armature="0"/>
+                  <geom type="mesh" mesh="link_7" material="arm"/>
+                  <body name="Welder" pos="0.000436243709 4.74222592e-15 1.30599976" quat="0.415459911 0.415459911 0.572182718 0.572182718">
+                    <inertial pos="-8.70305365e-05 0.0277465085 0" mass="0.5" fullinertia="0.000275265834 0.000107234499 0.000275576889 3.76107063e-06 0 0"/>
+                    <geom type="mesh" mesh="Welder" material="torch"/>
+                    <site name="ee_matlab" pos="0 -0.035 0" size="0.004" rgba="0 0 1 1"/>
+                    <site name="tcp" pos="0 0 0" size="0.004" rgba="1 0 0 1"/>
+                    <site name="tip" pos="-0.01406 0.12285 0" size="0.003" rgba="0 1 0 1"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="m1" joint="A1" gear="1" ctrlrange="-320 320"/>
+    <motor name="m2" joint="A2" gear="1" ctrlrange="-320 320"/>
+    <motor name="m3" joint="A3" gear="1" ctrlrange="-176 176"/>
+    <motor name="m4" joint="A4" gear="1" ctrlrange="-176 176"/>
+    <motor name="m5" joint="A5" gear="1" ctrlrange="-110 110"/>
+    <motor name="m6" joint="A6" gear="1" ctrlrange="-40 40"/>
+    <motor name="m7" joint="A7" gear="1" ctrlrange="-40 40"/>
+  </actuator>
+</mujoco>

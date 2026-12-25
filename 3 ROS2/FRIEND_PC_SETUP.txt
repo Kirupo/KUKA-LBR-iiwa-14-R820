@@ -1,0 +1,124 @@
+SETTING UP A NEW PC: WINDOWS -> LINUX (UBUNTU) -> ROS 2 -> RVIZ
+==============================================================
+KUKA LBR iiwa 14 R820 project, AASTU Introduction to Robotics, Section B
+
+Ubuntu IS the Linux. Windows runs it through a built-in feature called WSL
+(Windows Subsystem for Linux), so there is nothing else to download first.
+You need: Windows 10 (22H2) or Windows 11, about 6 GB free on C:, internet,
+and 1 to 1.5 hours (most of it is waiting for downloads).
+
+Use two cmd windows: W1 runs things, W2 stops things.
+
+
+STEP 1  Check that virtualization is on                         [1 min]
+-----------------------------------------------------------------------
+Ctrl+Shift+Esc -> Performance -> CPU -> bottom right: "Virtualization: Enabled".
+If it says Disabled, it must be turned on in the BIOS first (search YouTube
+for "enable virtualization BIOS" + the laptop brand), then continue.
+
+
+STEP 2  Turn on WSL                                          [2-5 min]
+-----------------------------------------------------------------------
+Start menu -> type cmd -> right-click "Command Prompt" -> Run as administrator:
+
+    wsl --install --no-distribution
+
+RESTART THE PC when it finishes.
+(If Windows says the option is unknown, run  wsl --update  first, then again.)
+
+
+STEP 3  Install Ubuntu 22.04 (the Linux)                    [5-15 min]
+-----------------------------------------------------------------------
+Normal cmd (W1):
+
+    wsl --install -d Ubuntu-22.04 --web-download
+
+"--web-download" downloads from the internet directly instead of the
+Microsoft Store, which is much faster and does not get stuck at a few percent.
+If it stops part way, press Ctrl+C and run the same line again.
+
+When the Ubuntu window opens it asks for a NEW username and password (letters
+only, lower case). The password does not show while typing -- that is normal.
+Remember it: Step 5 asks for it once. Then type  exit  and press Enter.
+
+Check (W1):   wsl --list --verbose      -> Ubuntu-22.04 ... Running/Stopped ... 2
+
+
+STEP 4  Copy the project                                       [1 min]
+-----------------------------------------------------------------------
+Copy the whole folder  "4 ROS2"  (from Section B KUKA LBR iiwa 14 R820) to the
+friend's PC and rename it so the path is exactly:
+
+    C:\iiwa_ros2
+
+(short path, no spaces -- every command below uses it)
+
+
+STEP 5  Install ROS 2 Humble + RViz + MuJoCo and build      [20-60 min]
+-----------------------------------------------------------------------
+W1:
+
+    wsl -d Ubuntu-22.04 -- bash /mnt/c/iiwa_ros2/setup_ros2.sh
+
+Type the Ubuntu password from Step 3 when asked. It installs ROS 2 Humble
+(~1 GB), RViz, colcon, MuJoCo, then builds the package. It must end with
+"Done". If it stops with [FAIL] because of the internet, run it again: it
+continues where it stopped.
+
+
+STEP 6  Check everything                                     [5-8 min]
+-----------------------------------------------------------------------
+W1:
+
+    wsl --shutdown
+    wsl -d Ubuntu-22.04 -- bash /mnt/c/iiwa_ros2/verify_ros2.sh
+
+RViz windows open and close by themselves. It must end with
+
+    32 passed, 0 failed
+    ROS 2 side is fully working.
+
+
+STEP 7  Run the demonstrations in RViz              [run until stopped]
+-----------------------------------------------------------------------
+Before each demo (W1, 5 s):     wsl --shutdown
+Stop any demo (W2, 3 s):        wsl -d Ubuntu-22.04 -- bash /mnt/c/iiwa_ros2/stop_ros2.sh
+
+Robot with joint sliders:
+    wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description display.launch.py"
+
+Joint sweep:
+    wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description demo.launch.py"
+
+Closed loop (ideal joints):
+    wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description closed_loop.launch.py"
+
+Closed loop on the MuJoCo dynamics:
+    wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description mujoco_loop.launch.py"
+
+Torque control, the robot draws the star (grey = target, orange = torch);
+RViz opens in ~15 s, the arm moves after ~25 s:
+    wsl -d Ubuntu-22.04 -- bash -lc "source ~/ros2_ws/install/setup.bash && ros2 launch kuka_iiwa14_description torque_loop.launch.py law:=op_id"
+
+The three to compare (change the end of the line above):
+    law:=pd        no gravity term -> the star hangs ~18 cm low (slide 16)
+    law:=pd_g      PD + gravity    -> on the star (1.95 mm)
+    law:=op_pd_g   operational PD  -> wobbly (5.9 mm)
+All nine: ijc rmrc pd pd_g id_pd id_pid op_pd_g op_pd_gx op_id
+
+
+STEP 8  The full results table (optional)       [15-25 min, stops itself]
+-----------------------------------------------------------------------
+    wsl -d Ubuntu-22.04 -- bash /mnt/c/iiwa_ros2/run_control_laws.sh
+
+Writes C:\iiwa_ros2\results_control_laws.txt. Expected: op_id 0.35 mm,
+id_pid 0.04 mm, pd 177.6 mm (same as the report, Table 9.8).
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+Download stuck at a few %       Ctrl+C, run the same command again (Step 3: keep --web-download)
+"WslRegisterDistribution failed"  virtualization is off -> Step 1
+RViz window never appears       wsl --update   then   wsl --shutdown   and try again
+"STILL ALIVE" after stop        wsl --shutdown
+Ubuntu password forgotten       in cmd:  wsl -d Ubuntu-22.04 -u root passwd <username>

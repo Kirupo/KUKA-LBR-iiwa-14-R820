@@ -1,0 +1,263 @@
+CLOSED-LOOP CONTROL OVER ROS 2 -- RESULTS
+KUKA LBR iiwa 14 R820  |  Introduction to Robotics (EMEg5107)  |  AASTU, Section B
+Run: 3 December 2026 (re-measured 18:22 after the kinematic chain was corrected)
+
+
+--------------------------------------------------------------------------------
+WHAT WAS RUN
+--------------------------------------------------------------------------------
+Two ROS 2 nodes, with the control loop closed over DDS topics rather than
+inside a single program:
+
+  iiwa_controller   reads  /joint_states   at 50 Hz
+                    solves inverse kinematics for the commanded tool position
+                    writes /joint_command
+
+  iiwa_plant        reads  /joint_command
+                    integrates seven joints at 200 Hz
+                    writes /joint_states  at 50 Hz
+
+Nothing passes in memory between them. Every command and every measurement is
+a sensor_msgs/JointState message on the wire.
+
+Path: a pentagram of 80 mm radius, stroke order 1-3-5-2-4-1, each stroke
+starting and ending at rest because a corner is a direction reversal. Quintic
+blend 10u^3 - 15u^4 + 6u^5, the same profile as the MATLAB trajectory scripts.
+2.0 s per stroke, 3.0 s approach.
+
+Launch:
+  ros2 launch kuka_iiwa14_description closed_loop.launch.py
+  ros2 launch kuka_iiwa14_description closed_loop.launch.py feedforward:=false
+
+
+--------------------------------------------------------------------------------
+THE EXPERIMENT
+--------------------------------------------------------------------------------
+The plant is critically damped at the bandwidths in gains.mat (1.5, 1.5, 2, 2,
+3, 3, 3 Hz, zeta = 1). A joint of bandwidth wn tracking a ramp of rate v
+settles with a lag of 2v/wn. Commanding that term in advance cancels it. The
+controller can do this or not, so the same path was run both ways.
+
+  feedforward OFF      max 30.85 mm      mean 15.61 mm       200 samples
+  feedforward ON       max  4.73 mm      mean  2.25 mm       500 samples
+
+  improvement in mean path error:  6.9x
+
+The ON figures are one complete lap of the star. The OFF run was stopped after
+200 samples, about two fifths of a lap, so its mean rests on less data; the
+per-lap figures were stable to within a millimetre while it ran.
+
+An earlier measurement on 3 December gave 15.42 and 4.02 mm. That was taken
+before the kinematic chain was corrected (see the note below) and is
+superseded. Fixing the chain improved the conditioning of the path -- minimum
+manipulability along the star went from 0.0466 to 0.0786 -- which is why the
+feedforward case improved so much more than the open-loop one.
+
+Visually, without feedforward the star's corners round off -- the tool cuts
+them because the servo cannot stop and reverse in time. With feedforward the
+corners come to points.
+
+
+--------------------------------------------------------------------------------
+WHY THE ERROR IS NOT ZERO WITH FEEDFORWARD
+--------------------------------------------------------------------------------
+An offline simulation of the identical controller and plant, stepped
+synchronously in one process, gives 1.9 mm mean. Over ROS 2 the same pair
+gives 2.25 mm.
+
+The remaining 0.35 mm is communication latency: the command takes one cycle to
+reach the plant and the measurement one cycle to come back, roughly 40 ms of
+round trip at 50 Hz, which at the tool speed during a stroke is a fraction of
+a millimetre.
+
+So closing the loop over a message bus costs about 0.35 mm of path accuracy
+that a single-process controller does not pay. Small, but real, and worth
+stating rather than hiding.
+
+A correction worth recording: the first measurement of this gap looked like
+2 mm rather than 0.35. That reading was taken on the old kinematic chain, and
+most of the apparent latency cost was in fact the misplaced joint axes. The
+lesson is that an unexplained residual is usually a bug before it is physics.
+
+
+--------------------------------------------------------------------------------
+RELATION TO THE MATLAB CONTROLLER STUDY
+--------------------------------------------------------------------------------
+This is the same experimental structure as the IJC / PDG / CTC comparison:
+change one term in the control law, hold everything else fixed, measure the
+path error. Here the term is velocity feedforward rather than a piece of the
+dynamic model, and the loop runs across a network stack instead of inside one
+process.
+
+It is also the same mechanism that explains why IJC beat PDG on the slow star
+in MATLAB: init_params.m gives IJC velocity and acceleration feedforward in
+trajectory mode (Kd*Qd + Jhat*Qdd), while central_law.m mode 1 has only
+gravity compensation and no feedforward at all.
+
+
+--------------------------------------------------------------------------------
+WHAT THE PLANT NODE IS AND IS NOT
+--------------------------------------------------------------------------------
+IS:     seven joints integrated as the second-order system the project's own
+        gain design produces, e_ddot + 2*zeta*wn*e_dot + wn^2*e = 0, using the
+        bandwidths from gains.mat.
+
+IS NOT: the coupled Simscape multibody model. There is no mass-matrix
+        cross-coupling, no Coriolis term and no gravity in the ROS 2 plant.
+        Each joint is independent.
+
+Linking the real Simscape plant to ROS 2 would need MATLAB's ROS Toolbox and
+DDS traffic across the Windows/WSL boundary. That is further work, not done.
+
+
+--------------------------------------------------------------------------------
+VERIFICATION OF THE KINEMATICS USED
+--------------------------------------------------------------------------------
+iiwa_kinematics.py parses kuka_iiwa14.urdf directly -- the same file
+robot_state_publisher loads -- so every angle it computes is the one RViz
+displays. Checks performed:
+
+  geometric Jacobian vs finite differences, 20 random poses
+      worst disagreement        4.42e-07
+
+  damped least squares IK along the full star path
+      worst residual            9.57e-11
+      mean iterations           3.7  (max 6)
+      minimum manipulability    0.0466
+
+  forward kinematics at q = 0 gives the tool at
+      [0, 0, 1306.0] mm
+
+  which is exactly the D-H chain's 360 + 420 + 400 + 126. The joint axes sit
+  at z = 0, 360, 360, 780, 780, 1180, 1180 mm, on the centre line, matching
+  the joint heights measured from the CAD.
+
+
+--------------------------------------------------------------------------------
+THE KINEMATIC CHAIN WAS REBUILT ON 3 DECEMBER
+--------------------------------------------------------------------------------
+The URDF that make_urdf2.m produced placed its joint axes away from the real
+hinges: 55 mm out at joint 2, 243 mm out at joint 7, with the error growing
+down the chain. The cause was the composition of Simscape's
+JointToParentTransform and ChildToJointTransform.
+
+The symptom was hidden at first. Each link's visual origin had been computed
+to compensate at one particular pose, so the arm looked correctly assembled
+there and only came apart once a joint moved -- which is why it went unnoticed
+until the Randomize button in joint_state_publisher_gui was pressed.
+
+Diagnosis: turning one joint 45 degrees and measuring how far each link's mesh
+travelled. A roll joint should barely move the links sitting on its own axis.
+
+                          Body1 moves    Body7 moves
+      old URDF, joint 1      117 mm         202 mm
+      rebuilt, joint 1        15 mm           6 mm
+      old URDF, joint 7         -           202 mm
+      rebuilt, joint 7          -             6 mm
+
+rebuild_urdf.py regenerates the chain from the project's own validated D-H
+table instead, and recomputes every visual and inertial origin into the new
+frames. Masses and inertia tensors are carried over, rotated properly.
+
+Confirmation that the D-H table is the right source: link_7.stl tops out at
+exactly 1306.00 mm, which is 360 + 420 + 400 + 126. The STL files are authored
+in assembly coordinates, so the assembly pose IS the D-H zero pose.
+
+A side effect worth having: the URDF's zero pose is now the D-H zero pose. All
+seven joints at zero gives the arm standing straight up, 1306 mm tall, exactly
+as the MATLAB model does. The two-zero-poses discrepancy noted in earlier
+documents no longer exists.
+
+The previous URDF is kept as kuka_iiwa14.urdf.bak_chain.
+
+
+--------------------------------------------------------------------------------
+UPDATE 4 DECEMBER 2026 -- the loop on the full coupled dynamics
+--------------------------------------------------------------------------------
+The "IS NOT" above is now closed. iiwa_mujoco_plant.py is a drop-in plant with
+the same topics and joint names that integrates the real coupled arm (mass
+matrix, Coriolis, gravity) in MuJoCo at 5 kHz, from a model built straight out
+of the CAD export and verified against Simscape to 1e-8. A joint servo runs
+inside it: computed torque + integral (default) or the project's joint PID.
+
+  ros2 launch kuka_iiwa14_description mujoco_loop.launch.py      (pip install mujoco first)
+
+Predicted by an offline emulation of this exact loop (validated: it gives
+1.83 mm mean on the ideal plant, against 1.9 offline and 2.25 measured):
+
+  ideal plant,  feedforward on    mean  1.83 mm   max  4.09 mm
+  MuJoCo, PID servo,  ff on       mean 15.93 mm   max 38.00 mm
+  MuJoCo, PID servo,  ff off      mean 13.75 mm   max 25.17 mm
+  MuJoCo, CTC+I servo, ff on      mean 13.69 mm   max 33.13 mm
+  MuJoCo, CTC+I servo, ff off     mean  1.89 mm   max  3.62 mm   <- launch default
+
+On the coupled arm the feedforward makes it WORSE: its lead 2v/wn cancels the
+lag of a pure PD joint, but a servo with integral action has no ramp lag, so
+the lead overshoots. A feedforward term belongs to the servo it compensates.
+
+Two corrections made the same day:
+* JOINT CONVENTION. In the CAD/Simscape model joints A3..A7 turn the opposite
+  way to the URDF/D-H: q_CAD = S q_URDF, S = diag(1,1,-1,-1,-1,-1,-1). The ROS 2
+  side is D-H throughout; the MuJoCo plant converts at its boundary.
+* URDF INERTIAL BLOCKS. rebuild_urdf.py had moved every centre of mass with a
+  transform from the old chain; each lay outside its link (up to 283 mm). They
+  are rewritten from the CAD export; no other line of the URDF changed. Old file:
+  kuka_iiwa14.urdf.bak_inertia. verify_ros2.sh now checks them.
+Full account: report Chapter 10, and the folder "6 MuJoCo".
+
+
+================================================================================
+UPDATE 5 DECEMBER 2026 -- EVERY CONTROL LAW OF THE SLIDES, AT TORQUE LEVEL
+================================================================================
+Everything in this package was built and run on real ROS 2 Humble for the
+first time (Ubuntu 24.04, RoboStack build of Humble, MuJoCo 4.1, RViz on a
+virtual display): verify_ros2.sh, 32 checks, all passed.
+
+NEW
+  scripts/iiwa_dynamics.py         M(q), C(q,qd)qd, g(q), J, Jdot qd from the URDF
+                                   (composite mass matrix + recursive Newton-Euler)
+  scripts/iiwa_control_laws.py     the nine laws of Control.pdf + reference generator
+  scripts/iiwa_torque_controller.py  ROS node, law:= one of the nine
+  launch/torque_loop.launch.py     plant (servo:=torque) + controller + RSP + RViz
+  iiwa_mujoco_plant.py             new servo:=torque mode: applies /joint_effort_command,
+                                   2 ms lock-step, publishes /clock (sim time)
+  run_control_laws.sh              all nine laws in a row, writes results_control_laws.txt
+
+THE CONTROLLER'S MODEL IS THE URDF ONLY. Against the CAD plant: M within 0.66 %,
+g within 0.98 %, C qd within 2.6 %. So every law runs with a real model error.
+
+RESULTS (star, 80 mm, 2 s strokes, 2nd lap, 5001 samples at 500 Hz, mm)
+  law        slides   mean     max
+  ijc        6        3.30     8.72   decentralized PID per joint
+  rmrc       7        3.29     8.74   decentralized, resolved motion rate
+  pd         12-16  177.61   194.05   joint PD, no gravity
+  pd_g       17-18    1.95     3.61   joint PD + gravity
+  id_pd      19-21    0.35     0.46   joint inverse dynamics, PD
+  id_pid     19-21    0.04     0.12   joint inverse dynamics, PID
+  op_pd_g    27       5.87    15.03   operational PD + gravity, joint damping
+  op_pd_gx   28       1.07     1.71   operational PD + gravity, task damping
+  op_id      29-30    0.35     0.41   operational inverse dynamics
+
+SLIDE 16 (PD settles at q - q_d = -Kp^-1 g(q)), law:=pd path:=hold, degrees:
+  measured   0.000 +7.823 -0.710 -8.611 +3.742 +3.108 +0.114
+  predicted  0.000 +7.827 -0.655 -8.621 +3.765 +3.174 -0.226
+  tool 176.7 mm off target; with pd_g 0.41 mm.
+
+BUGS FOUND AND FIXED ON THE WAY
+  1. Sim-time stamp rolled back one second whenever t rounded to a whole
+     second (sec and nanosec computed separately). Now integer nanoseconds.
+  2. On a free-running plant timer the torque sometimes arrived 2 steps late;
+     pd_g, op_pd_g and op_pd_gx then rang at ~30 Hz and saturated. Offline twin:
+     1-step delay fine, 2-step delay rms torque 18 -> 112 N m; inverse dynamics
+     unaffected. Fix: lock-step plant (steps when the answer to its last state
+     is in), delay exactly one 2 ms step on any computer.
+  3. Plain null-space projector let the elbow posture torque leak into the
+     tool-axis rotation (wrist drifted 13 deg). Fixed with the dynamically
+     consistent projector I - J' Lambda J M^-1.
+  4. Diagonal operational-space gains rang about the tool axis (task inertia
+     there is 5e-4 kg m^2, 20 000x less than along the path). Gains now
+     Kp = wx^2 Lambda0, Kd = 2 wx Lambda0.
+
+MEASURED, NOT EMULATED: mujoco_loop.launch.py (position servo, wall clock)
+gave 2.3-3.0 mm mean over several runs against the 1.9 mm emulated; the
+difference is timing jitter of that wall-clock loop.

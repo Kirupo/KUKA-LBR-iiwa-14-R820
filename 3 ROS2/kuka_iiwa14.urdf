@@ -1,0 +1,161 @@
+<?xml version="1.0"?>
+<robot name="kuka_iiwa14">
+  <material name="grey"><color rgba="0.78 0.80 0.84 1"/></material>
+  <link name="Base">
+    <visual>
+      <origin xyz="0.000000 0.000000 0.000000" rpy="0.000000 -0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/base.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint1" type="revolute">
+    <parent link="Base"/>
+    <child link="Body1"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0.000000 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.967060" upper="2.967060" effort="320" velocity="2"/>
+  </joint>
+  <link name="Body1">
+    <inertial>
+      <origin xyz="0.054798 0.087485 0.334646" rpy="0 0 0"/>
+      <mass value="4.108621"/>
+      <inertia ixx="0.032991692" ixy="5.2622684e-05" ixz="0.00090355387" iyy="0.033264394" iyz="0.0048421342" izz="0.012326681"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.000000 0.000000" rpy="0.000000 -0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_1.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint2" type="revolute">
+    <parent link="Body1"/>
+    <child link="Body2"/>
+    <origin xyz="0.000000 0.000000 0.360000" rpy="-1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.094395" upper="2.094395" effort="320" velocity="2"/>
+  </joint>
+  <link name="Body2">
+    <inertial>
+      <origin xyz="0.062629 -0.113222 0.163112" rpy="0 0 0"/>
+      <mass value="3.951753"/>
+      <inertia ixx="0.030165588" ixy="-0.0029789911" ixz="-0.00050042664" iyy="0.011251022" iyz="-0.0043840502" izz="0.03061512"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.360000 -0.000000" rpy="1.570796 -0.000000 -0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_2.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint3" type="revolute">
+    <parent link="Body2"/>
+    <child link="Body3"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.967060" upper="2.967060" effort="176" velocity="2"/>
+  </joint>
+  <link name="Body3">
+    <inertial>
+      <origin xyz="0.021951 0.156497 0.382813" rpy="0 0 0"/>
+      <mass value="3.175351"/>
+      <inertia ixx="0.024720774" ixy="0.00073267344" ixz="0.0024785663" iyy="0.023638282" iyz="-0.0050933092" izz="0.00814143"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.000000 -0.360000" rpy="0.000000 -0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_3.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint4" type="revolute">
+    <parent link="Body3"/>
+    <child link="Body4"/>
+    <origin xyz="0.000000 0.000000 0.420000" rpy="1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.094395" upper="2.094395" effort="176" velocity="2"/>
+  </joint>
+  <link name="Body4">
+    <inertial>
+      <origin xyz="-0.015236 0.110041 -0.091943" rpy="0 0 0"/>
+      <mass value="2.739506"/>
+      <inertia ixx="0.013508833" ixy="0.005305763" ixz="-0.0013425265" iyy="0.0095791887" iyz="0.0019113411" izz="0.016647922"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 -0.780000 -0.000000" rpy="-1.570796 0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_4.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint5" type="revolute">
+    <parent link="Body4"/>
+    <child link="Body5"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="-1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.967060" upper="2.967060" effort="110" velocity="2"/>
+  </joint>
+  <link name="Body5">
+    <inertial>
+      <origin xyz="-0.125551 0.095672 0.268457" rpy="0 0 0"/>
+      <mass value="1.693700"/>
+      <inertia ixx="0.0082580486" ixy="-0.0018832001" ixz="0.0025298339" iyy="0.0084188875" iyz="0.002665815" izz="0.006573887"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.000000 -0.780000" rpy="0.000000 -0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_5.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint6" type="revolute">
+    <parent link="Body5"/>
+    <child link="Body6"/>
+    <origin xyz="0.000000 0.000000 0.400000" rpy="-1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.094395" upper="2.094395" effort="40" velocity="2"/>
+  </joint>
+  <link name="Body6">
+    <inertial>
+      <origin xyz="-0.200604 0.011625 0.110768" rpy="0 0 0"/>
+      <mass value="1.808287"/>
+      <inertia ixx="0.0044983455" ixy="-0.00059807279" ixz="-0.00017453889" iyy="0.0039841332" iyz="-0.00023868985" izz="0.0046614679"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 1.180000 -0.000000" rpy="1.570796 -0.000000 -0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_6.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint7" type="revolute">
+    <parent link="Body6"/>
+    <child link="Body7"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="1.570796 -0.000000 0.000000"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.054326" upper="3.054326" effort="40" velocity="2"/>
+  </joint>
+  <link name="Body7">
+    <inertial>
+      <origin xyz="-0.252925 0.105766 0.070902" rpy="0 0 0"/>
+      <mass value="0.313288"/>
+      <inertia ixx="0.00025954941" ixy="3.4126655e-06" ixz="-5.6257098e-05" iyy="0.00022630057" iyz="-4.4086651e-06" izz="0.00031144885"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.000000 -1.180000" rpy="0.000000 -0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/link_7.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+  <joint name="Joint8" type="fixed">
+    <parent link="Body7"/>
+    <child link="Body8"/>
+    <origin xyz="0.000000 0.000000 0.126000" rpy="0 0 0"/>
+  </joint>
+  <link name="Body8">
+    <inertial>
+      <origin xyz="-0.282736 0.103135 -0.008551" rpy="0 0 0"/>
+      <mass value="0.500000"/>
+      <inertia ixx="0.00022651317" ixy="-6.282797e-06" ixz="7.6262154e-05" iyy="0.00027456793" iyz="9.672179e-06" izz="0.00015699611"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.000000 0.000000 0.000000" rpy="1.570796 0.000000 0.000000"/>
+      <geometry><mesh filename="package://kuka_iiwa14_description/meshes/Welder.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+</robot>
