@@ -1,0 +1,17 @@
+Target pose T0_7:
+   -0.7071         0    0.7071    0.6855
+         0    1.0000         0         0
+   -0.7071         0   -0.7071    0.7382
+         0         0         0    1.0000
+
+Wrist centre [0.5964 0.0000 0.8273] m, shoulder-wrist distance 0.7576 m
+Elbow angle theta4 = +/- 45.0000 deg
+Numerical IK: 7 iterations, error norm 3.83e-11
+Solution (deg): [-8.4174 30.674 17.978 -45 -13.186 60.519 5.1679]
+Given    (deg): [0 30 0 -45 0 60 0]
+Pose reached by the solution:
+   -0.7071         0    0.7071    0.6855
+         0    1.0000         0         0
+   -0.7071         0   -0.7071    0.7382
+         0         0         0    1.0000
+

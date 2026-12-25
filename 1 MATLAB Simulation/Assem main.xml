@@ -1,0 +1,480 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<SimscapeMultibodyImportXML version="2.0" xmlns="urn:mathworks:SimscapeMultibody:import" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<Created by="" on="10/28/26||14:41:08" using="Simscape Multibody Link Version 7.4" from="SolidWorks 32.1.0"/>
+<ModelUnits mass="kilogram" length="millimeter"/>
+<DataUnits mass="kilogram" length="meter"/>
+<RootAssembly name="Assem main" uid="Assem main" version="148">
+<AssemblyFile name="Assem main.SLDASM" type="SolidWorks Assembly"/>
+<InstanceTree>
+<Instance name="Welder-1" uid="Welder-1" entityUid="Welder*:*Default">
+<Transform>
+<Rotation>-0.090957708138839508 -0.53592140945403444 0.83935388139862144 0.99585216043450331 -0.047024568910563995 0.077892005216887883 -0.0022737387848567256 0.8429572544367695 0.53797574044222607</Rotation>
+<Translation>-0.26781884677196538 0.10451890973361562 1.2740845754042123</Translation>
+</Transform>
+</Instance>
+<Instance name="link 3-1" uid="link 3-1" entityUid="link 3*:*Default">
+<Transform>
+<Rotation>0.98618375048272666 -0.12760246784827639 -0.10563721163895129 0.13037107884862442 0.991269468423151 0.019703369557750771 0.10220074404655152 -0.033203180135540369 0.99420951350568876</Rotation>
+<Translation>0.098166024325691992 0.11349569851479184 0.056738278453421949</Translation>
+</Transform>
+</Instance>
+<Instance name="link 6-1" uid="link 6-1" entityUid="link 6*:*Default">
+<Transform>
+<Rotation>0.8422224233792821 0.05873357171098615 -0.53592140945403521 -0.099237237610735968 0.99395204139342963 -0.047024568910563572 0.52991825806299553 0.092788506636891518 0.84295725443676917</Rotation>
+<Translation>0.43172697225317924 0.16597627716493196 0.17295142813100417</Translation>
+</Transform>
+</Instance>
+<Instance name="link 1-1" uid="link 1-1" entityUid="link 1*:*Default">
+<Transform>
+<Rotation>0.98304638578552705 0.183357038026941 0 -0.183357038026941 0.98304638578552705 0 0 0 1</Rotation>
+<Translation>0.060996476952136156 0.1207070228644254 0.054742723627017487</Translation>
+</Transform>
+</Instance>
+<Instance name="base-1" uid="base-1" grounded="true" entityUid="base*:*Default">
+<Transform>
+<Rotation>1 0 0 0 1 0 0 0 1</Rotation>
+<Translation>0.060996476952136169 0.1207070228644254 0.054742723627017487</Translation>
+</Transform>
+</Instance>
+<Instance name="link 2-1" uid="link 2-1" entityUid="link 2*:*Default">
+<Transform>
+<Rotation>0.97735406896535426 0.18335703802694106 -0.10563721163895104 -0.18229531157460918 0.98304638578552694 0.019703369557750448 0.10745903058739091 0 0.99420951350568887</Rotation>
+<Translation>0.099025873142158674 0.11361380982363548 0.056827298764969114</Translation>
+</Transform>
+</Instance>
+<Instance name="link 4-1" uid="link 4-1" entityUid="link 4*:*Default">
+<Transform>
+<Rotation>0.83078333937064319 -0.1291719083911054 -0.54139972396258418 0.12400733032139143 0.99120519880589886 -0.046199955483958846 0.54260595744123918 -0.028755381109599923 0.83949502857760727</Rotation>
+<Translation>0.4381963722986959 0.16490584447941831 0.177031318892304</Translation>
+</Transform>
+</Instance>
+<Instance name="link 5-1" uid="link 5-1" entityUid="link 5*:*Default">
+<Transform>
+<Rotation>0.83872073580206397 0.058698207001119669 -0.54138899862344647 -0.099541046738416544 0.99394897312379715 -0.046443716909493275 0.53538687633324056 0.09284373603535398 0.83948849505465684</Rotation>
+<Translation>0.4381802537618123 0.16529100447664319 0.17704217772654957</Translation>
+</Transform>
+</Instance>
+<Instance name="link 7-2" uid="link 7-2" entityUid="link 7*:*Default">
+<Transform>
+<Rotation>0.82627937968061038 0.17335117421992208 -0.53592140945403555 -0.23422256079988424 0.97104504629348698 -0.047024568910563905 0.51225206561513281 0.16438031653897633 0.84295725443676894</Rotation>
+<Translation>0.43173392730569665 0.16603516366297411 0.17295913489631964</Translation>
+</Transform>
+</Instance>
+</InstanceTree>
+<Constraints>
+<Concentric name="Concentric1">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>base-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 1-1</Uid>
+</InstancePath>
+<Position>0 0 0.1575</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident1">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>base-1</Uid>
+</InstancePath>
+<Position>-0.089999999999999997 0 0.1575</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 1-1</Uid>
+</InstancePath>
+<Position>0 0.082500000000000046 0.1575</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric2">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 1-1</Uid>
+</InstancePath>
+<Position>0 -0.14963753798409707 0.35999999999999999</Position>
+<Axis>0 1.0000000000000002 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 2-1</Uid>
+</InstancePath>
+<Position>0 -1.6653345369377348e-16 0.36000000000000015</Position>
+<Axis>0 -1.0000000000000002 0</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident2">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 1-1</Uid>
+</InstancePath>
+<Position>0 0 0.33500000000000002</Position>
+<Axis>0 1.0000000000000002 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 2-1</Uid>
+</InstancePath>
+<Position>0 -1.6653345369377348e-16 0.27750000000000014</Position>
+<Axis>0 -1.0000000000000002 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric3">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 2-1</Uid>
+</InstancePath>
+<Position>0 -1.3877787807814457e-16 0.56400000000000017</Position>
+<Axis>0 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 3-1</Uid>
+</InstancePath>
+<Position>0.0008724651715054238 4.405545933630628e-06 0.56450000000000011</Position>
+<Axis>0 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident3">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 2-1</Uid>
+</InstancePath>
+<Position>0 0.064000000000000029 0.56450000000000011</Position>
+<Axis>0 0 1.0000000000000002</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 3-1</Uid>
+</InstancePath>
+<Position>0.0008724651715054238 4.405545933630628e-06 0.56450000000000011</Position>
+<Axis>0 0 -1.0000000000000002</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric4">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 3-1</Uid>
+</InstancePath>
+<Position>0.00086741576237267526 0.00050438004875091869 0.78000000000000036</Position>
+<Axis>-0.01009881826550159 0.99994900563460754 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 4-1</Uid>
+</InstancePath>
+<Position>0.00086741576237270301 0.00050438004875091869 0.7799999999999998</Position>
+<Axis>-0.010098818265501585 0.99994900563460765 0</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident4">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 3-1</Uid>
+</InstancePath>
+<Position>0.0008674157623726475 0.00050438004875090481 0.71425000000000016</Position>
+<Axis>0.01009881826550159 -0.99994900563460754 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 4-1</Uid>
+</InstancePath>
+<Position>0.00093857438849392905 0.0005050987034314891 0.71475003880511889</Position>
+<Axis>-0.010098818265501585 0.99994900563460765 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric5">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 4-1</Uid>
+</InstancePath>
+<Position>0.00067180329861221688 2.3789948037367115e-06 0.96399989057253765</Position>
+<Axis>0.0010905536570309238 1.1013864836189463e-05 -0.99999940528553111</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 5-1</Uid>
+</InstancePath>
+<Position>0.00067125802178352734 2.3734878713266294e-06 0.96449989027517991</Position>
+<Axis>0.0010905536570267049 1.1013864836123544e-05 -0.999999405285531</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident5">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 4-1</Uid>
+</InstancePath>
+<Position>0.0013175823907757289 -0.063994362872743599 0.96449989027517968</Position>
+<Axis>-0.0010905536570287588 -1.1013864836189463e-05 0.999999405285531</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 5-1</Uid>
+</InstancePath>
+<Position>0.00067125802178352734 2.3734878713266294e-06 0.96449989027517991</Position>
+<Axis>0.0010905536570288699 1.1013864836151299e-05 -0.99999940528553122</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric6">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 5-1</Uid>
+</InstancePath>
+<Position>0.0010492419774110751 -0.060696904642021487 1.1799997621142118</Position>
+<Axis>0.010098818265501568 -0.99994900563460754 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 6-1</Uid>
+</InstancePath>
+<Position>0.0010421728048784495 -0.059996940338074706 1.1799997621142122</Position>
+<Axis>0.010098818265501588 -0.99994900563460765 0</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident6">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 5-1</Uid>
+</InstancePath>
+<Position>0.0010639400314185199 -0.060696756201475577 1.2284997598868435</Position>
+<Axis>-0.010098818265501575 0.99994900563460754 0</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 6-1</Uid>
+</InstancePath>
+<Position>0.0010492419776643724 -0.060696904642019017 1.2339997621142123</Position>
+<Axis>0.010098818265501588 -0.99994900563460765 0</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Coincident name="Coincident8">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 6-1</Uid>
+</InstancePath>
+<Position>-5.8598386061037289e-05 0.048997501276097505 1.260899762114212</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 7-2</Uid>
+</InstancePath>
+<Position>0.0004362437089483473 1.6653345369377348e-15 1.260899762114212</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+</Coincident>
+<Concentric name="Concentric9">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 6-1</Uid>
+</InstancePath>
+<Position>0.0004362437089483473 1.6930901125533637e-15 1.260399762114212</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 7-2</Uid>
+</InstancePath>
+<Position>0.00043624370894823628 1.609823385706477e-15 1.2510997621142117</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Concentric name="Concentric12">
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>link 7-2</Uid>
+</InstancePath>
+<Position>0.0004362437089483473 1.609823385706477e-15 1.270999762114212</Position>
+<Axis>0 0 -1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="cylinder">
+<InstancePath>
+<Uid>Welder-1</Uid>
+</InstancePath>
+<Position>0 0.042000000000000037 -1.1102230246251565e-16</Position>
+<Axis>0 1 -1.1102230246251565e-16</Axis>
+</ConstraintGeometry>
+</Concentric>
+<Coincident name="Coincident10">
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>link 7-2</Uid>
+</InstancePath>
+<Position>-0.010661796157862891 0.011175688395562156 1.3059997621142119</Position>
+<Axis>0 0 1</Axis>
+</ConstraintGeometry>
+<ConstraintGeometry geomType="plane">
+<InstancePath>
+<Uid>Welder-1</Uid>
+</InstancePath>
+<Position>0 0 0</Position>
+<Axis>0 -1 1.1102230246251565e-16</Axis>
+</ConstraintGeometry>
+</Coincident>
+</Constraints>
+</RootAssembly>
+<Assemblies>
+</Assemblies>
+<Parts>
+<Part name="Welder" uid="Welder*:*Default" version="151">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="Welder.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>0.5</Mass>
+<CenterOfMass>-8.7030536534042481e-05 0.027746508515951326 0</CenterOfMass>
+<Inertia>0.00027526583389233671 0.00010723449948801803 0.0002755768889463089 0 0 3.7610706288091494e-06</Inertia>
+</MassProperties>
+<GeometryFile name="Welder_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.20000000000000001" g="0.20000000000000001" b="0.20000000000000001" a="1"/>
+<Diffuse r="0.20000000000000001" g="0.20000000000000001" b="0.20000000000000001" a="1"/>
+<Specular r="0.10000000000000001" g="0.10000000000000001" b="0.10000000000000001" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="base" uid="base*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="base.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>5.4762552906271909</Mass>
+<CenterOfMass>-0.012821232692362816 1.7222573056277382e-07 0.071506183218564584</CenterOfMass>
+<Inertia>0.024255331302094084 0.030834820858628646 0.033479773359089596 -3.6086137309445955e-08 0.00067634677759772621 8.9206310419576868e-08</Inertia>
+</MassProperties>
+<GeometryFile name="base_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 1" uid="link 1*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 1.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>4.1086213325523948</Mass>
+<CenterOfMass>-1.319495828014873e-06 -0.033794749491395097 0.2799032722157605</CenterOfMass>
+<Inertia>0.03298189009079322 0.033274196248821948 0.012326680601453487 0.0049257154760656329 3.065051964860788e-07 -7.5024312714118302e-08</Inertia>
+</MassProperties>
+<GeometryFile name="link 1_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 2" uid="link 2*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 2.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>3.9517533317372067</Mass>
+<CenterOfMass>0.00015198125060134711 0.041985379426717935 0.41880320050931164</CenterOfMass>
+<Inertia>0.030594413962969941 0.030419585345684057 0.011017730601113589 0.0048867306741726966 3.3066306445219371e-05 -2.262604202049047e-05</Inertia>
+</MassProperties>
+<GeometryFile name="link 2_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 3" uid="link 3*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 3.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>3.1753507463887987</Mass>
+<CenterOfMass>0.00057460937433573267 0.029566107141342491 0.69099970532116051</CenterOfMass>
+<Inertia>0.025081504246238409 0.02380988344782984 0.0076090987820000159 -0.0048742087558666736 4.903800328005992e-05 1.2796536244861322e-05</Inertia>
+</MassProperties>
+<GeometryFile name="link 3_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 4" uid="link 4*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 4.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>2.7395063328476774</Mass>
+<CenterOfMass>0.0011463799411593051 -0.034259135647978688 0.84742049462859437</CenterOfMass>
+<Inertia>0.017203091222333627 0.016394328434599165 0.0061385230571741126 -0.002846995290585146 4.068940992801638e-05 1.1298165435040569e-05</Inertia>
+</MassProperties>
+<GeometryFile name="link 4_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 5" uid="link 5*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 5.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>1.6936999150913195</Mass>
+<CenterOfMass>0.00068519162536927116 -0.021385716915392795 1.0399668468830394</CenterOfMass>
+<Inertia>0.01007919339809012 0.0087022744333055853 0.004469354783097187 0.0030902009406715059 -2.5773220358250553e-05 1.2100296539440685e-05</Inertia>
+</MassProperties>
+<GeometryFile name="link 5_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 6" uid="link 6*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 6.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>1.808287446467113</Mass>
+<CenterOfMass>0.00043619403272193632 0.00034772585744653961 1.180567679213222</CenterOfMass>
+<Inertia>0.0048934759996596333 0.0046852416070679252 0.0035652289635979364 0.00024442735873126119 -2.5265557915843967e-06 2.4292163365701365e-06</Inertia>
+</MassProperties>
+<GeometryFile name="link 6_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+<Part name="link 7" uid="link 7*:*Default" version="115">
+<ModelUnits mass="kilogram" length="millimeter"/>
+<PartFile name="link 7.SLDPRT" type="SolidWorks Part"/>
+<MassProperties>
+<Mass>0.3132882810128314</Mass>
+<CenterOfMass>0.00060595325642767359 -1.6260792722970041e-05 1.2784100381123522</CenterOfMass>
+<Inertia>0.00022345772811924948 0.00022613583140028979 0.00034770526622604839 6.7139969580534688e-08 -4.1886443182776624e-07 -1.2810801328180934e-07</Inertia>
+</MassProperties>
+<GeometryFile name="link 7_Default_sldprt.STEP" type="STEP"/>
+<VisualProperties>
+<Ambient r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Diffuse r="0.792156862745098" g="0.81960784313725488" b="0.93333333333333335" a="1"/>
+<Specular r="0.396078431372549" g="0.40980392156862744" b="0.46666666666666667" a="1"/>
+<Emissive r="0" g="0" b="0" a="1"/>
+<Shininess>0.3125</Shininess>
+</VisualProperties>
+</Part>
+</Parts>
+</SimscapeMultibodyImportXML>
