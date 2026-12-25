@@ -1,0 +1,4 @@
+Cubic    q(t) = -12.5 t^3 + 112.5 t^2 + -300 t + 260
+Quintic  coefficients a5..a0 = [9.375 -140.63 812.5 -2250 3000 -1540]
+Trapezoidal: blend time 1.500 s, acceleration 13.333 deg/s^2
+Minimum time with a_max = 13.33 deg/s^2: t_f = 3.8735 s
